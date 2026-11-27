@@ -65,10 +65,12 @@ function BackOffice({
 	initialPath = "/orders/all",
 	open = true,
 	loading = false,
+	background = "default",
 }: {
 	initialPath?: string;
 	open?: boolean;
 	loading?: boolean;
+	background?: "default" | "canvas";
 }) {
 	const [path, setPath] = React.useState(initialPath);
 	const page = pageName(path);
@@ -77,6 +79,7 @@ function BackOffice({
 		<TooltipProvider>
 			<AppShell
 				defaultOpen={open}
+				background={background}
 				sidebar={
 					<AppSidebar
 						brand={
@@ -154,6 +157,10 @@ const meta = {
 	},
 	tags: ["autodocs"],
 	argTypes: {
+		background: {
+			control: "inline-radio",
+			options: ["default", "canvas"],
+		},
 		initialPath: {
 			control: "select",
 			options: navigation.flatMap((item) =>
@@ -180,4 +187,24 @@ export const Collapsed: Story = {
 export const LoadingNavigation: Story = {
 	name: "Loading navigation",
 	args: { loading: true },
+};
+
+/**
+ * `background="canvas"`: the sidebar sits on a tinted canvas with a soft glow
+ * (`--canvas-image`), the page in a rounded `--panel` box. Opt-in.
+ */
+export const CanvasBackground: Story = {
+	name: "Canvas background",
+	args: { background: "canvas" },
+};
+
+export const CanvasBackgroundCollapsed: Story = {
+	name: "Canvas background, collapsed",
+	args: { background: "canvas", open: false },
+};
+
+/** On the canvas the loading bars are white (dark mode: `--card`). */
+export const CanvasBackgroundLoading: Story = {
+	name: "Canvas background, loading navigation",
+	args: { background: "canvas", loading: true },
 };

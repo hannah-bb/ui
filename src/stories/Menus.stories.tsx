@@ -51,6 +51,14 @@ import {
 	MenubarShortcut,
 	MenubarTrigger,
 } from "../components/menubar";
+import {
+	NavigationMenu,
+	NavigationMenuContent,
+	NavigationMenuItem,
+	NavigationMenuLink,
+	NavigationMenuList,
+	NavigationMenuTrigger,
+} from "../components/navigation-menu";
 
 const channels = ["Webshop", "Marketplace", "Outlet"];
 
@@ -75,7 +83,37 @@ function MenuGallery() {
 			>
 				<EditorMenubar />
 			</MenuCase>
+			<MenuCase
+				name="Navigation Menu"
+				use="Site navigation along the top, with panels of links. Highlights like the other menus."
+			>
+				<SiteNavigation />
+			</MenuCase>
 		</div>
+	);
+}
+
+function SiteNavigation() {
+	return (
+		<NavigationMenu>
+			<NavigationMenuList>
+				<NavigationMenuItem>
+					<NavigationMenuTrigger>Catalogue</NavigationMenuTrigger>
+					<NavigationMenuContent>
+						<div className="fui:grid fui:w-56 fui:gap-1 fui:p-1">
+							<NavigationMenuLink href="#products">Products</NavigationMenuLink>
+							<NavigationMenuLink href="#attributes">
+								Attributes
+							</NavigationMenuLink>
+							<NavigationMenuLink href="#brands">Brands</NavigationMenuLink>
+						</div>
+					</NavigationMenuContent>
+				</NavigationMenuItem>
+				<NavigationMenuItem>
+					<NavigationMenuLink href="#redirects">Redirects</NavigationMenuLink>
+				</NavigationMenuItem>
+			</NavigationMenuList>
+		</NavigationMenu>
 	);
 }
 

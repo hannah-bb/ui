@@ -9,6 +9,14 @@ import {
 	DescriptionListTerm,
 } from "../components/description-list";
 import { SectionCard, SectionCardGrid } from "../components/section-card";
+import {
+	Table,
+	TableBody,
+	TableCell,
+	TableHead,
+	TableHeader,
+	TableRow,
+} from "../components/table";
 import { formatDateTime, formatYesNo } from "../lib/format";
 
 type Detail = { label: string; value?: string };
@@ -68,6 +76,29 @@ function SectionCardGallery() {
 			<SectionCard title="Campaign">
 				<Details items={campaign} />
 			</SectionCard>
+			<SectionCard title="Lines (2)">
+				<Table>
+					<TableHeader>
+						<TableRow>
+							<TableHead>Line</TableHead>
+							<TableHead>Article</TableHead>
+							<TableHead className="fui:text-right">Discount</TableHead>
+						</TableRow>
+					</TableHeader>
+					<TableBody>
+						<TableRow>
+							<TableCell>1</TableCell>
+							<TableCell>Merino crew-neck jumper</TableCell>
+							<TableCell className="fui:text-right">20 %</TableCell>
+						</TableRow>
+						<TableRow>
+							<TableCell>2</TableCell>
+							<TableCell>Cashmere cardigan</TableCell>
+							<TableCell className="fui:text-right">20 %</TableCell>
+						</TableRow>
+					</TableBody>
+				</Table>
+			</SectionCard>
 		</SectionCardGrid>
 	);
 }
@@ -80,7 +111,7 @@ const meta = {
 		docs: {
 			description: {
 				component:
-					"Detail-page sections: `SectionCard` holds one aspect of a record, and `SectionCardGrid` lays them out two per row from `lg` up.",
+					'Detail-page sections: `SectionCard` holds one aspect of a record, and `SectionCardGrid` lays them out one per row on small screens, two from `lg` and three from `xl`. A card with a table takes the whole row by itself; `span="full"` does the same for other wide content.',
 			},
 		},
 	},

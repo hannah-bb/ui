@@ -1,6 +1,7 @@
-import { DownloadSimpleIcon, PlusIcon } from "@phosphor-icons/react";
+import { CheckIcon, DownloadSimpleIcon, PlusIcon } from "@phosphor-icons/react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
+import { Badge } from "../components/badge";
 import { Button } from "../components/button";
 import { PageHeader } from "../components/page-header";
 
@@ -49,4 +50,27 @@ export const WithActions: Story = {
 export const TitleOnly: Story = {
 	name: "Title only",
 	args: { description: undefined },
+};
+
+/**
+ * A detail page: the record's name as the title and its key facts on the
+ * `meta` line (ID, status, the date that matters), actions on the right.
+ */
+export const DetailPage: Story = {
+	name: "Detail page (meta line)",
+	args: {
+		title: "Summer Sale 2026",
+		description: undefined,
+		meta: (
+			<>
+				<span className="text-foreground">CAMP-001</span>
+				<Badge variant="success">
+					<CheckIcon data-icon="inline-start" />
+					Active
+				</Badge>
+				<span>10.05.–09.06.2026</span>
+			</>
+		),
+		actions: <Button>Map to price rules</Button>,
+	},
 };

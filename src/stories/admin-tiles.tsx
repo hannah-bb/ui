@@ -1,5 +1,6 @@
 import type * as React from "react";
 
+import { Button } from "../components/button";
 import { ReferenceLine } from "../components/chart";
 import {
 	BarListChart,
@@ -32,10 +33,11 @@ const summary: Summary = {
 	variants: 41207,
 	online: 38954,
 	projections: [
-		{ label: "Listing", value: 28410, color: "var(--chart-2)" },
+		// One measure (entries per projection), so one colour. Was chart-2 to 5.
+		{ label: "Listing", value: 28410, color: "var(--chart-3)" },
 		{ label: "Index", value: 41207, color: "var(--chart-3)" },
-		{ label: "PDP", value: 41190, color: "var(--chart-4)" },
-		{ label: "JSON-LD", value: 40876, color: "var(--chart-5)" },
+		{ label: "PDP", value: 41190, color: "var(--chart-3)" },
+		{ label: "JSON-LD", value: 40876, color: "var(--chart-3)" },
 	],
 	errors: [
 		{ label: "validation", value: 51, color: "var(--label-color-1)" },
@@ -68,6 +70,13 @@ function OnlineShareTile({
 			resource={resource}
 			isEmpty={(data) => data.variants === 0}
 			emptyMessage="No variants imported yet."
+			emptyAction={
+				<Button variant="outline" size="sm">
+					Open imports
+				</Button>
+			}
+			skeleton="donut"
+			onRetry={() => {}}
 		>
 			{(data) => (
 				<DonutChart
@@ -104,7 +113,7 @@ function ProjectionsTile({
 					data={data.projections}
 					dataKey="value"
 					// The top margin holds the reference line's label.
-					margin={{ left: 0, right: 40, top: 16 }}
+					margin={{ left: 0, right: 0, top: 16 }}
 				>
 					<ReferenceLine
 						x={data.variants}
@@ -133,6 +142,7 @@ function ErrorCategoriesTile({
 			description="Import failures by the stage that rejected them"
 			action={<TileLink>All errors</TileLink>}
 			resource={resource}
+			skeleton="donut"
 		>
 			{(data) => (
 				<DonutChart
@@ -157,6 +167,7 @@ function PriceRulesTile({
 			description="In effect now against scheduled"
 			action={<TileLink>Price rules</TileLink>}
 			resource={resource}
+			skeleton="donut"
 		>
 			{({ rules }) => (
 				<div className="fui:flex fui:h-full fui:items-center fui:gap-2">

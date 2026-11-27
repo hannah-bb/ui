@@ -16,7 +16,9 @@ const listClassNames: Record<DescriptionListLayout, string> = {
 };
 
 const itemClassNames: Record<DescriptionListLayout, string> = {
-	rows: "fui:grid fui:items-center fui:gap-1 fui:px-3 fui:py-3 fui:sm:grid-cols-[minmax(8rem,1fr)_2fr] fui:sm:gap-4",
+	// No side padding: terms line up with the heading above the list (a
+	// card's title). Was `px-3`.
+	rows: "fui:grid fui:items-center fui:gap-1 fui:py-3 fui:sm:grid-cols-[minmax(8rem,1fr)_2fr] fui:sm:gap-4",
 	inline: "fui:flex fui:items-baseline fui:gap-1",
 	grid: "fui:contents",
 	stacked: "",

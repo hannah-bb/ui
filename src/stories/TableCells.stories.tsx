@@ -12,10 +12,12 @@ import {
 import {
 	BooleanCell,
 	cellLinkClassName,
+	DateRangeCell,
 	DateTimeCell,
 	EmptyCell,
 	ExternalLinkCell,
 	IdCell,
+	MoneyCell,
 	NumberCell,
 	StatusTagCell,
 	type StatusTone,
@@ -399,13 +401,36 @@ export const DatesAndNumbers: Story = {
 					cell: <DateTimeCell value="2026-05-19T20:00:00Z" />,
 				},
 				{
-					usage: "DateTimeCell, de-CH medium",
+					usage: "DateTimeCell, de-CH",
+					cell: <DateTimeCell value={1779220800000} locale="de-CH" />,
+				},
+				{
+					usage: "DateRangeCell, same year (times in the tooltip)",
 					cell: (
-						<DateTimeCell
-							value={1779220800000}
+						<DateRangeCell
+							from="2026-05-10T00:00:00"
+							to="2026-06-09T23:59:00"
 							locale="de-CH"
-							dateFormat={{ dateStyle: "medium" }}
-							timeFormat={{ timeStyle: "medium" }}
+						/>
+					),
+				},
+				{
+					usage: "DateRangeCell, across years",
+					cell: (
+						<DateRangeCell
+							from="2025-12-01T00:00:00"
+							to="2026-01-31T00:00:00"
+							locale="de-CH"
+						/>
+					),
+				},
+				{
+					usage: "DateRangeCell, open end",
+					cell: (
+						<DateRangeCell
+							from="2026-05-20T00:00:00"
+							to={undefined}
+							locale="de-CH"
 						/>
 					),
 				},
@@ -425,6 +450,14 @@ export const DatesAndNumbers: Story = {
 				{
 					usage: "NumberCell, missing",
 					cell: <NumberCell value={undefined} />,
+				},
+				{
+					usage: "MoneyCell, with its currency",
+					cell: <MoneyCell value={1234.5} currency="CHF" locale="de-CH" />,
+				},
+				{
+					usage: "MoneyCell, currency in the header",
+					cell: <MoneyCell value={12.9} locale="de-CH" />,
 				},
 			]}
 		/>

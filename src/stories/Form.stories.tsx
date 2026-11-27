@@ -34,6 +34,7 @@ import {
 	FieldSet,
 	FieldTitle,
 } from "../components/field";
+import { FileInput } from "../components/file-input";
 import {
 	Form,
 	FormControl,
@@ -586,7 +587,7 @@ function StateColumn({ state }: { state: ControlState }) {
 
 			<Field data-invalid={invalid}>
 				<FieldLabel htmlFor={id("file")}>File</FieldLabel>
-				<Input id={id("file")} type="file" {...stateProps(state)} />
+				<FileInput id={id("file")} {...stateProps(state)} />
 				{error}
 			</Field>
 

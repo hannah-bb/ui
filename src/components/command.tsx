@@ -149,8 +149,10 @@ function CommandItem({
 	return (
 		<CommandPrimitive.Item
 			data-slot="command-item"
+			// The selected item highlights in `accent`, like the options in a
+			// Select or DropdownMenu. Was `muted` (light grey).
 			className={cn(
-				"fui:group/command-item fui:relative fui:flex fui:cursor-default fui:items-center fui:gap-2 fui:rounded-lg fui:px-3 fui:py-2 fui:text-sm fui:outline-hidden fui:select-none fui:in-data-[slot=dialog-content]:rounded-2xl fui:data-[disabled=true]:pointer-events-none fui:data-[disabled=true]:opacity-50 fui:data-selected:bg-muted fui:data-selected:text-foreground fui:[&_svg]:pointer-events-none fui:[&_svg]:shrink-0 fui:[&_svg:not([class*=size-])]:size-4 fui:data-selected:*:[svg]:text-foreground",
+				"fui:group/command-item fui:relative fui:flex fui:cursor-default fui:items-center fui:gap-2 fui:rounded-lg fui:px-3 fui:py-2 fui:text-sm fui:outline-hidden fui:select-none fui:in-data-[slot=dialog-content]:rounded-2xl fui:data-[disabled=true]:pointer-events-none fui:data-[disabled=true]:opacity-50 fui:data-selected:bg-accent fui:data-selected:text-accent-foreground fui:[&_svg]:pointer-events-none fui:[&_svg]:shrink-0 fui:[&_svg:not([class*=size-])]:size-4 fui:data-selected:*:[svg]:text-accent-foreground",
 				className,
 			)}
 			{...props}
@@ -169,7 +171,7 @@ function CommandShortcut({
 		<span
 			data-slot="command-shortcut"
 			className={cn(
-				"fui:ml-auto fui:text-xs fui:tracking-widest fui:text-muted-foreground fui:group-data-selected/command-item:text-foreground",
+				"fui:ml-auto fui:text-xs fui:tracking-widest fui:text-muted-foreground fui:group-data-selected/command-item:text-accent-foreground",
 				className,
 			)}
 			{...props}

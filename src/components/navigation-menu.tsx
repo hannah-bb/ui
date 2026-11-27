@@ -55,7 +55,10 @@ function NavigationMenuItem({
 }
 
 const navigationMenuTriggerStyle = cva(
-	"fui:group/navigation-menu-trigger fui:inline-flex fui:h-9 fui:w-max fui:items-center fui:justify-center fui:rounded-2xl fui:px-4.5 fui:py-2.5 fui:text-sm fui:font-medium fui:transition-all fui:outline-none fui:hover:bg-muted fui:focus:bg-muted fui:focus-visible:ring-[3px] fui:focus-visible:ring-ring/50 fui:focus-visible:outline-1 fui:disabled:pointer-events-none fui:disabled:opacity-50 fui:data-popup-open:bg-muted/50 fui:data-popup-open:hover:bg-muted fui:data-open:bg-muted/50 fui:data-open:hover:bg-muted fui:data-open:focus:bg-muted",
+	// The highlight is the menus' `--accent` (the sidebar accent), like
+	// dropdowns and selects; colours alone transition. Was `bg-muted` and
+	// `transition-all`.
+	"fui:group/navigation-menu-trigger fui:inline-flex fui:h-9 fui:w-max fui:items-center fui:justify-center fui:rounded-2xl fui:px-4.5 fui:py-2.5 fui:text-sm fui:font-medium fui:transition-colors fui:duration-(--m-out) fui:ease-(--m-ease) fui:hover:duration-(--m-in) fui:outline-none fui:hover:bg-accent fui:focus:bg-accent fui:focus-visible:ring-[3px] fui:focus-visible:ring-ring/50 fui:focus-visible:outline-1 fui:disabled:pointer-events-none fui:disabled:opacity-50 fui:data-popup-open:bg-accent/60 fui:data-popup-open:hover:bg-accent fui:data-open:bg-accent/60 fui:data-open:hover:bg-accent fui:data-open:focus:bg-accent",
 );
 
 function NavigationMenuTrigger({
@@ -131,7 +134,7 @@ function NavigationMenuLink({
 		<NavigationMenuPrimitive.Link
 			data-slot="navigation-menu-link"
 			className={cn(
-				"fui:flex fui:items-center fui:gap-1.5 fui:rounded-2xl fui:p-3 fui:text-sm fui:transition-all fui:outline-none fui:hover:bg-muted fui:focus:bg-muted fui:focus-visible:ring-[3px] fui:focus-visible:ring-ring/50 fui:focus-visible:outline-1 fui:in-data-[slot=navigation-menu-content]:rounded-xl fui:data-[active=true]:bg-muted/50 fui:data-[active=true]:hover:bg-muted fui:data-[active=true]:focus:bg-muted fui:[&_svg:not([class*=size-])]:size-4",
+				"fui:flex fui:items-center fui:gap-1.5 fui:rounded-2xl fui:p-3 fui:text-sm fui:transition-colors fui:duration-(--m-out) fui:ease-(--m-ease) fui:hover:duration-(--m-in) fui:outline-none fui:hover:bg-accent fui:focus:bg-accent fui:focus-visible:ring-[3px] fui:focus-visible:ring-ring/50 fui:focus-visible:outline-1 fui:in-data-[slot=navigation-menu-content]:rounded-xl fui:data-[active=true]:bg-accent/50 fui:data-[active=true]:hover:bg-accent fui:data-[active=true]:focus:bg-accent fui:[&_svg:not([class*=size-])]:size-4",
 				className,
 			)}
 			{...props}

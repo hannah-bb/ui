@@ -80,6 +80,9 @@ repository.
 - Keep a list's page and sort in the URL with `toPaginationState`,
   `fromPaginationState`, `toSortingState` and `fromSortingState(sorting, fields)`
   from `@foomo/ui/lib/table-state`; `fields` lists the sortable field names.
+- Connect a `FilterSort` to the table's sorting with `toSortValue(sorting)` and
+  `fromSortValue(value)` from the same module, rather than formatting
+  `"field:asc"` by hand.
 - Colour chart marks by category with `tagColorAt` or `assignTagColors`.
 
 ## Detail Pages

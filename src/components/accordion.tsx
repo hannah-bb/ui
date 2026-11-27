@@ -38,7 +38,7 @@ function AccordionTrigger({
 			<AccordionPrimitive.Trigger
 				data-slot="accordion-trigger"
 				className={cn(
-					"fui:group/accordion-trigger fui:relative fui:flex fui:flex-1 fui:items-start fui:justify-between fui:gap-6 fui:border fui:border-transparent fui:p-4 fui:text-left fui:text-sm fui:font-medium fui:transition-all fui:outline-none fui:hover:underline fui:aria-disabled:pointer-events-none fui:aria-disabled:opacity-50 fui:**:data-[slot=accordion-trigger-icon]:ml-auto fui:**:data-[slot=accordion-trigger-icon]:size-4 fui:**:data-[slot=accordion-trigger-icon]:text-muted-foreground",
+					"fui:group/accordion-trigger fui:relative fui:flex fui:flex-1 fui:items-start fui:justify-between fui:gap-6 fui:border fui:border-transparent fui:p-4 fui:text-left fui:text-sm fui:font-medium fui:transition-colors fui:outline-none fui:hover:underline fui:aria-disabled:pointer-events-none fui:aria-disabled:opacity-50 fui:**:data-[slot=accordion-trigger-icon]:ml-auto fui:**:data-[slot=accordion-trigger-icon]:size-4 fui:**:data-[slot=accordion-trigger-icon]:text-muted-foreground",
 					className,
 				)}
 				{...props}
@@ -65,12 +65,12 @@ function AccordionContent({
 	return (
 		<AccordionPrimitive.Panel
 			data-slot="accordion-content"
-			className="fui:overflow-hidden fui:px-4 fui:text-sm fui:data-open:animate-accordion-down fui:data-closed:animate-accordion-up"
+			className="fui:overflow-hidden fui:px-4 fui:text-sm"
 			{...props}
 		>
 			<div
 				className={cn(
-					"fui:h-(--accordion-panel-height) fui:pt-0 fui:pb-4 fui:data-ending-style:h-0 fui:data-starting-style:h-0 fui:[&_a]:underline fui:[&_a]:underline-offset-3 fui:[&_a]:hover:text-foreground fui:[&_p:not(:last-child)]:mb-4",
+					"fui:pt-0 fui:pb-4 fui:[&_a]:underline fui:[&_a]:underline-offset-3 fui:[&_a]:hover:text-foreground fui:[&_p:not(:last-child)]:mb-4",
 					className,
 				)}
 			>

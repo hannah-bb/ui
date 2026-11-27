@@ -9,7 +9,7 @@ const toggleVariants = cva(
 			variant: {
 				default: "fui:bg-transparent",
 				outline:
-					"fui:border fui:border-foreground fui:bg-transparent fui:hover:bg-tertiary",
+					"fui:border fui:border-input fui:bg-transparent fui:hover:bg-tertiary",
 			},
 			size: {
 				default:

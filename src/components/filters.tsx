@@ -1,5 +1,8 @@
 import {
+	ArrowsDownUpIcon,
 	CalendarDotsIcon,
+	CheckIcon,
+	FunnelSimpleIcon,
 	MagnifyingGlassIcon,
 	XIcon,
 } from "@phosphor-icons/react";
@@ -9,6 +12,16 @@ import * as React from "react";
 import { Button } from "@/components/button";
 import { Calendar } from "@/components/calendar";
 import { Checkbox } from "@/components/checkbox";
+import {
+	DropdownMenu,
+	DropdownMenuContent,
+	DropdownMenuGroup,
+	DropdownMenuLabel,
+	DropdownMenuRadioGroup,
+	DropdownMenuRadioItem,
+	DropdownMenuSeparator,
+	DropdownMenuTrigger,
+} from "@/components/dropdown-menu";
 import { Input } from "@/components/input";
 import {
 	InputGroup,
@@ -25,6 +38,9 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@/components/select";
+import { Toggle } from "@/components/toggle";
+import { ToggleGroup, ToggleGroupItem } from "@/components/toggle-group";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/tooltip";
 
 /**
  * Filter controls for a listing, meant for `DataTable`'s `toolbar` slot.
@@ -60,6 +76,10 @@ const FilterSizeContext = React.createContext<FilterSize>("default");
 function useFilterSize(): FilterSize {
 	return React.useContext(FilterSizeContext);
 }
+
+// True inside `FilterBar variant="toolbar"`: the search drops its visible label
+// (kept for assistive tech) and the other fields get a fixed width.
+const FilterToolbarContext = React.createContext(false);
 
 const filterLabelClassName =
 	"fui:text-xs fui:font-medium fui:whitespace-nowrap fui:text-muted-foreground";
@@ -100,12 +120,70 @@ function FilterBar({
 	children,
 	actions,
 	size = "default",
+	variant = "grid",
+	active,
 }: {
 	className?: string;
 	children: React.ReactNode;
 	actions?: React.ReactNode;
 	size?: FilterSize;
+	/**
+	 * `grid` (default): labelled fields in a grid of up to five columns.
+	 * `toolbar`: one wrapping row for a table card's toolbar: an unlabelled
+	 * search, quick-filter pills, and `actions` such as a `FilterPopover` at
+	 * the end. Any other field keeps its label above and a 12rem width.
+	 */
+	variant?: "grid" | "toolbar";
+	/**
+	 * Toolbar only: the filters in effect, as `FilterChip`s, on a line of
+	 * their own under the row. Nothing renders while it holds no chips.
+	 */
+	active?: React.ReactNode;
 }) {
+	if (variant === "toolbar") {
+		const hasActive = React.Children.toArray(active).length > 0;
+		return (
+			<FilterSizeContext.Provider value={size}>
+				<FilterToolbarContext.Provider value={true}>
+					<div
+						data-slot="filter-bar"
+						data-variant="toolbar"
+						data-size={size}
+						className={cn(
+							"fui:flex fui:min-w-0 fui:flex-1 fui:flex-col fui:gap-3",
+							className,
+						)}
+					>
+						<div className="fui:flex fui:flex-wrap fui:items-end fui:gap-2">
+							<div
+								data-slot="filter-bar-filters"
+								className="fui:flex fui:min-w-0 fui:flex-1 fui:flex-wrap fui:items-end fui:gap-2"
+							>
+								{children}
+							</div>
+							{actions ? (
+								<div
+									data-slot="filter-bar-actions"
+									className="fui:ml-auto fui:flex fui:shrink-0 fui:items-center fui:gap-2"
+								>
+									{actions}
+								</div>
+							) : null}
+						</div>
+						{hasActive ? (
+							<div
+								data-slot="filter-bar-active"
+								className="fui:flex fui:flex-wrap fui:items-center fui:gap-2"
+							>
+								{active}
+							</div>
+						) : null}
+					</div>
+				</FilterToolbarContext.Provider>
+			</FilterSizeContext.Provider>
+		);
+	}
+
 	return (
 		<FilterSizeContext.Provider value={size}>
 			<div
@@ -142,23 +220,33 @@ function FilterBar({
 function FilterField({
 	label,
 	htmlFor,
+	labelHidden = false,
 	className,
 	children,
 }: {
 	label: string;
 	htmlFor?: string;
+	/** Keep the label for assistive tech only (`sr-only`). */
+	labelHidden?: boolean;
 	className?: string;
 	children: React.ReactNode;
 }) {
+	const inToolbar = React.useContext(FilterToolbarContext);
+
 	return (
 		<div
 			data-slot="filter-field"
+			data-label-hidden={labelHidden || undefined}
 			className={cn(
 				"fui:flex fui:w-full fui:min-w-0 fui:flex-col fui:gap-1",
+				inToolbar && !labelHidden && "fui:w-48",
 				className,
 			)}
 		>
-			<Label htmlFor={htmlFor} className={filterLabelClassName}>
+			<Label
+				htmlFor={htmlFor}
+				className={cn(filterLabelClassName, labelHidden && "fui:sr-only")}
+			>
 				{label}
 			</Label>
 			{children}
@@ -182,9 +270,15 @@ function FilterSearch({
 }) {
 	const id = React.useId();
 	const size = useFilterSize();
+	const inToolbar = React.useContext(FilterToolbarContext);
 
 	return (
-		<FilterField label={label} htmlFor={id} className={className}>
+		<FilterField
+			label={label}
+			htmlFor={id}
+			labelHidden={inToolbar}
+			className={cn(inToolbar && "fui:sm:w-70", className)}
+		>
 			{/* InputGroup is 36px by default; the height utility below is a no-op
 			    at that size and shrinks it for a compact bar. */}
 			<InputGroup className={filterControlHeight[size]}>
@@ -199,6 +293,21 @@ function FilterSearch({
 				/>
 			</InputGroup>
 		</FilterField>
+	);
+}
+
+/**
+ * In a toolbar row a dropdown names itself inside its button ("Supplier: Any")
+ * rather than in a label above, so the row stays one control high. The real
+ * label stays bound to the control for assistive tech.
+ */
+function ToolbarLabel({ label }: { label: string }) {
+	const inToolbar = React.useContext(FilterToolbarContext);
+	if (!inToolbar) return null;
+	return (
+		<span aria-hidden className="fui:shrink-0 fui:text-muted-foreground">
+			{label}:
+		</span>
 	);
 }
 
@@ -227,6 +336,7 @@ function FilterSelect<T extends string>({
 }) {
 	const id = React.useId();
 	const size = useFilterSize();
+	const inToolbar = React.useContext(FilterToolbarContext);
 	const items = React.useMemo(
 		() =>
 			Object.fromEntries(options.map((option) => [option.value, option.label])),
@@ -234,7 +344,12 @@ function FilterSelect<T extends string>({
 	);
 
 	return (
-		<FilterField label={label} htmlFor={id}>
+		<FilterField
+			label={label}
+			htmlFor={id}
+			labelHidden={inToolbar}
+			className={cn(inToolbar && "fui:w-auto")}
+		>
 			<Select
 				items={items}
 				value={value}
@@ -245,10 +360,12 @@ function FilterSelect<T extends string>({
 					size={size}
 					// "No restriction" is a real filter state, not a muted placeholder.
 					className={cn(
-						"fui:w-full fui:data-placeholder:text-foreground",
+						inToolbar ? "fui:w-auto" : "fui:w-full",
+						"fui:data-placeholder:text-foreground",
 						className,
 					)}
 				>
+					<ToolbarLabel label={label} />
 					<SelectValue placeholder={placeholder} />
 				</SelectTrigger>
 				<SelectContent>
@@ -291,6 +408,7 @@ function FilterMultiSelect<T extends string>({
 }) {
 	const id = React.useId();
 	const size = useFilterSize();
+	const inToolbar = React.useContext(FilterToolbarContext);
 	const labels = React.useMemo(
 		() => new Map(options.map((option) => [option.value, option.label])),
 		[options],
@@ -303,7 +421,12 @@ function FilterMultiSelect<T extends string>({
 	};
 
 	return (
-		<FilterField label={label} htmlFor={id}>
+		<FilterField
+			label={label}
+			htmlFor={id}
+			labelHidden={inToolbar}
+			className={cn(inToolbar && "fui:w-auto")}
+		>
 			<Select
 				multiple
 				value={[...value]}
@@ -314,10 +437,12 @@ function FilterMultiSelect<T extends string>({
 					size={size}
 					// "No restriction" is a real filter state, not a muted placeholder.
 					className={cn(
-						"fui:w-full fui:data-placeholder:text-foreground",
+						inToolbar ? "fui:w-auto" : "fui:w-full",
+						"fui:data-placeholder:text-foreground",
 						className,
 					)}
 				>
+					<ToolbarLabel label={label} />
 					<SelectValue>
 						{(selected: T[]) => (
 							<span className="fui:truncate">{describe(selected)}</span>
@@ -500,9 +625,7 @@ function FilterDateRange({
 							variant="outline"
 							size={size}
 							// `font-normal` makes it read as a field showing a value, not
-							// as an action. `border-input` overrides the outline button's
-							// `border-current`, which would otherwise follow the text
-							// colour and not match the inputs.
+							// as an action, with the inputs' `border-input`.
 							//
 							// Active like the search field beside it: a dark border while
 							// open or focused, no grey fill and no focus ring. The `!`
@@ -603,18 +726,47 @@ function FilterDateRange({
  * as "[x] Active only", and a label overhead would detach the words from the
  * control they toggle. The height matches the controls beside it so the shared
  * bottom edge still holds.
+ *
+ * `variant="pill"` is a one-click quick filter for a table's toolbar: a
+ * rounded toggle button (`aria-pressed`) that is outlined when off and filled
+ * in the primary colour, with a check, when on. Same props, same height.
  */
 function FilterToggle({
 	label,
 	checked,
 	onCheckedChange,
+	variant = "checkbox",
 }: {
 	label: string;
 	checked: boolean;
 	onCheckedChange: (checked: boolean) => void;
+	variant?: "checkbox" | "pill";
 }) {
 	const id = React.useId();
 	const size = useFilterSize();
+
+	if (variant === "pill") {
+		return (
+			<Toggle
+				data-slot="filter-toggle"
+				data-variant="pill"
+				size={size}
+				pressed={checked}
+				onPressedChange={(pressed) => onCheckedChange(pressed)}
+				// On, the pill takes the brand blue of the other picked controls
+				// (`accent-highlight`, chart-3), like a checked checkbox or switch.
+				// `font-normal` matches the dropdowns beside it ("Validity: Any");
+				// Toggle's own medium weight made the pills read heavier.
+				// The 8px control radius of the selects and buttons beside it
+				// (`rounded-4xl`); full rounding is for tags and chips. Was
+				// `rounded-full`.
+				className="fui:rounded-4xl fui:border fui:border-border fui:bg-card fui:font-normal fui:text-foreground fui:hover:bg-tertiary fui:aria-pressed:border-accent-highlight fui:aria-pressed:bg-accent-highlight fui:aria-pressed:text-accent-highlight-foreground fui:aria-pressed:hover:bg-accent-highlight/90"
+			>
+				{checked ? <CheckIcon data-icon="inline-start" /> : null}
+				{label}
+			</Toggle>
+		);
+	}
 
 	return (
 		<div
@@ -636,6 +788,271 @@ function FilterToggle({
 				{label}
 			</Label>
 		</div>
+	);
+}
+
+/**
+ * A single choice between a few options, for a toolbar: a light pill track
+ * with the options side by side, the picked one tinted. One option is always
+ * picked; picking it again changes nothing. A `count` shows after its label
+ * in brackets, "All (214)". `label` names the group for assistive tech.
+ */
+function FilterSegmented<T extends string>({
+	label,
+	value,
+	onValueChange,
+	options,
+	className,
+}: {
+	label: string;
+	value: T;
+	onValueChange: (value: T) => void;
+	options: ReadonlyArray<FilterOption<T> & { count?: number }>;
+	className?: string;
+}) {
+	const size = useFilterSize();
+
+	return (
+		<ToggleGroup
+			aria-label={label}
+			data-slot="filter-segmented"
+			value={[value]}
+			onValueChange={(next) => {
+				const picked = next.find((option) => option !== value);
+				if (picked) onValueChange(picked as T);
+			}}
+			spacing={0.5}
+			className={cn(
+				// The same track as `TabsList`: 8px outside, a 2px inset and 6px
+				// on the options. Was `rounded-full` with round options.
+				"fui:items-stretch fui:rounded-4xl fui:border fui:border-input fui:bg-background fui:p-0.5",
+				filterControlHeight[size],
+				className,
+			)}
+		>
+			{options.map((option) => (
+				<ToggleGroupItem
+					key={option.value}
+					value={option.value}
+					className="fui:h-auto fui:min-w-0 fui:rounded-md fui:px-3 fui:font-normal fui:aria-pressed:font-medium fui:aria-pressed:text-tertiary-foreground"
+				>
+					{option.label}
+					{option.count !== undefined ? (
+						<span className="fui:text-muted-foreground fui:tabular-nums">
+							({option.count.toLocaleString()})
+						</span>
+					) : null}
+				</ToggleGroupItem>
+			))}
+		</ToggleGroup>
+	);
+}
+
+/**
+ * The less-used filters behind one "More filters" button, for a table card's
+ * toolbar (`FilterBar variant="toolbar"`, in its `actions`).
+ *
+ * The children are ordinary filter fields (`FilterSelect`, `FilterMultiSelect`,
+ * `FilterDateRange`, …), stacked with their labels in a popover. They apply on
+ * change as they do in a bar. `activeCount`, the number of these filters in
+ * effect, shows as a badge on the button, so hidden filters are not
+ * forgotten; pair it with `FilterChip`s in the bar's `active` line. `onReset`
+ * adds a "Clear filters" action to the popover while any is active.
+ */
+function FilterPopover({
+	children,
+	activeCount = 0,
+	onReset,
+	// [filter concept] "More filters": the popover holds only the secondary
+	// filters; the ones a list is read by stay visible in the bar. Was
+	// "Filters".
+	label = "More filters",
+}: {
+	children: React.ReactNode;
+	activeCount?: number;
+	onReset?: () => void;
+	label?: string;
+}) {
+	const size = useFilterSize();
+
+	return (
+		<Popover>
+			<PopoverTrigger
+				render={
+					// Outlined at rest, tinted only while one of its filters is in
+					// effect: the tint says "a value is set". Was always `secondary`.
+					<Button
+						variant={activeCount > 0 ? "secondary" : "outline"}
+						size={size}
+						aria-label={
+							activeCount > 0 ? `${label}, ${activeCount} active` : undefined
+						}
+					>
+						<FunnelSimpleIcon data-icon="inline-start" />
+						{label}
+						{activeCount > 0 ? (
+							<span
+								data-slot="filter-popover-count"
+								className="fui:inline-flex fui:h-5 fui:min-w-5 fui:items-center fui:justify-center fui:rounded-full fui:bg-primary fui:px-1.5 fui:text-xs fui:text-primary-foreground fui:tabular-nums"
+							>
+								{activeCount}
+							</span>
+						) : null}
+					</Button>
+				}
+			/>
+			<PopoverContent align="end" className="fui:w-80">
+				{/* Fields here are not in the toolbar: full width, labels shown. */}
+				<FilterToolbarContext.Provider value={false}>
+					<div
+						data-slot="filter-popover-fields"
+						className="fui:flex fui:flex-col fui:gap-3"
+					>
+						{children}
+					</div>
+					{onReset && activeCount > 0 ? (
+						<div className="fui:flex fui:justify-end">
+							<FilterReset active onReset={onReset} />
+						</div>
+					) : null}
+				</FilterToolbarContext.Provider>
+			</PopoverContent>
+		</Popover>
+	);
+}
+
+/**
+ * One filter in effect, shown outside the popover that set it: its name, its
+ * value and a button that removes it. Belongs in `FilterBar`'s `active` line.
+ */
+function FilterChip({
+	label,
+	value,
+	onRemove,
+}: {
+	label: string;
+	value: React.ReactNode;
+	onRemove: () => void;
+}) {
+	return (
+		<span
+			data-slot="filter-chip"
+			className="fui:inline-flex fui:h-7 fui:items-center fui:gap-1 fui:rounded-full fui:bg-tertiary fui:pr-1 fui:pl-2.5 fui:text-xs fui:text-tertiary-foreground"
+		>
+			<span>
+				<span className="fui:opacity-70">{label}:</span>{" "}
+				<span className="fui:font-medium">{value}</span>
+			</span>
+			<button
+				type="button"
+				onClick={onRemove}
+				aria-label={`Remove filter: ${label}`}
+				className="fui:inline-flex fui:size-5 fui:items-center fui:justify-center fui:rounded-full fui:outline-none fui:hover:bg-foreground/10 fui:focus-visible:ring-2 fui:focus-visible:ring-ring"
+			>
+				<XIcon className="fui:size-3" />
+			</button>
+		</span>
+	);
+}
+
+/**
+ * The result count at the start of `FilterBar`'s `active` line: "53 rules".
+ * `one` and `many` are the noun in singular and plural.
+ */
+function FilterCount({
+	value,
+	one,
+	many,
+}: {
+	value: number;
+	one: string;
+	many: string;
+}) {
+	return (
+		<span
+			data-slot="filter-count"
+			className="fui:text-sm fui:text-muted-foreground"
+		>
+			<span className="fui:font-medium fui:text-foreground fui:tabular-nums">
+				{value.toLocaleString()}
+			</span>{" "}
+			{value === 1 ? one : many}
+		</span>
+	);
+}
+
+/**
+ * The list's sort order as an icon button beside the table's Columns button:
+ * up-and-down arrows (not the funnel, which is filtering) that open a menu
+ * of `options` (each a sortable column with its
+ * direction, in words, e.g. "Valid from, earliest first"). The tooltip and
+ * the accessible name say the current order, so it reads without opening.
+ * Keep it in sync with the column headers: they change the same state. Pass
+ * it as `DataTable`'s `toolbarEnd`, so it stays beside the Columns button.
+ */
+function FilterSort<T extends string>({
+	value,
+	onValueChange,
+	options,
+	label = "Sort",
+	defaultValue,
+}: {
+	value: T;
+	onValueChange: (value: T) => void;
+	options: ReadonlyArray<FilterOption<T>>;
+	label?: string;
+	/**
+	 * The list's own order. While `value` differs the button is tinted, as a
+	 * set filter is; at the default it is outlined. Defaults to the first
+	 * option.
+	 */
+	defaultValue?: T;
+}) {
+	const size = useFilterSize();
+	const sorted = value !== (defaultValue ?? options[0]?.value);
+	const current = options.find((option) => option.value === value)?.label;
+	const name = current ? `${label}: ${current}` : label;
+
+	return (
+		<DropdownMenu>
+			<Tooltip>
+				<DropdownMenuTrigger
+					render={
+						<TooltipTrigger
+							render={
+								<Button
+									data-slot="filter-sort"
+									// Tinted only when the order differs from the default.
+									// Was always `secondary`.
+									variant={sorted ? "secondary" : "outline"}
+									size={size === "sm" ? "icon-sm" : "icon"}
+									aria-label={name}
+								>
+									<ArrowsDownUpIcon />
+								</Button>
+							}
+						/>
+					}
+				/>
+				<TooltipContent>{name}</TooltipContent>
+			</Tooltip>
+			<DropdownMenuContent align="end" className="fui:w-56">
+				<DropdownMenuGroup>
+					<DropdownMenuLabel>{label}</DropdownMenuLabel>
+				</DropdownMenuGroup>
+				<DropdownMenuSeparator />
+				<DropdownMenuRadioGroup
+					value={value}
+					onValueChange={(next) => onValueChange(next as T)}
+				>
+					{options.map((option) => (
+						<DropdownMenuRadioItem key={option.value} value={option.value}>
+							{option.label}
+						</DropdownMenuRadioItem>
+					))}
+				</DropdownMenuRadioGroup>
+			</DropdownMenuContent>
+		</DropdownMenu>
 	);
 }
 
@@ -669,6 +1086,9 @@ function FilterReset({
 
 export {
 	FilterBar,
+	FilterChip,
+	FilterCount,
+	FilterPopover,
 	FilterDateRange,
 	FilterField,
 	FilterLabelSpacer,
@@ -677,7 +1097,9 @@ export {
 	type FilterPeriod,
 	FilterReset,
 	FilterSearch,
+	FilterSegmented,
 	FilterSelect,
 	type FilterSize,
+	FilterSort,
 	FilterToggle,
 };

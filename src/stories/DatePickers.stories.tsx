@@ -3,7 +3,11 @@ import * as React from "react";
 import type { DateRange } from "react-day-picker";
 
 import { Calendar } from "../components/calendar";
-import { DatePicker, DateRangePicker } from "../components/date-picker";
+import {
+	DatePicker,
+	DateRangePicker,
+	DateTimePicker,
+} from "../components/date-picker";
 import { Field, FieldDescription, FieldLabel } from "../components/field";
 
 // Fixed dates, so the story looks the same whichever day it is opened.
@@ -109,6 +113,20 @@ function DatePickerGallery({ size = "default" }: { size?: "default" | "sm" }) {
 						/>
 						<FieldDescription>
 							Weekends and past days are disabled.
+						</FieldDescription>
+					</Field>
+					<Field>
+						<FieldLabel htmlFor="date-time">Date and time</FieldLabel>
+						<DateTimePicker
+							id="date-time"
+							size={size}
+							className="fui:w-full"
+							format="dd.MM.yyyy, HH:mm"
+							clearable
+							calendar={{ disabled: { after: today } }}
+						/>
+						<FieldDescription>
+							A day plus a time of day; Clear empties it.
 						</FieldDescription>
 					</Field>
 					<Field>

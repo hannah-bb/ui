@@ -510,12 +510,13 @@ function LanguageCoverageTile({
 		>
 			{(data) => (
 				<ProgressList className="fui:justify-center fui:h-full fui:gap-4">
-					{data.map((entry, index) => (
+					{data.map((entry) => (
 						<ProgressListItem
 							key={entry.label}
 							label={entry.label}
 							value={entry.value}
-							color={`var(--chart-${index + 2})`}
+							// One measure, so one colour. Was a chart colour per row.
+							color="var(--chart-3)"
 						/>
 					))}
 				</ProgressList>
@@ -1142,7 +1143,12 @@ function Dashboard({ sidebarOpen = true, loading = false }: DashboardProps) {
 								label="Variants"
 								value={figure(summary.variants)}
 							/>
-							<StatCard size="sm" label="Import errors" value={figure(57)} />
+							<StatCard
+								size="sm"
+								label="Import errors"
+								value={figure(57)}
+								tone="destructive"
+							/>
 							<StatCard
 								size="sm"
 								label="Price rules"

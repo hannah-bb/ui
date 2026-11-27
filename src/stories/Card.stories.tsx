@@ -47,6 +47,7 @@ import {
 	ChartTooltip,
 	ChartTooltipContent,
 } from "../components/chart";
+import { BarListChart } from "../components/dashboard";
 import {
 	DescriptionList,
 	DescriptionListDetails,
@@ -159,6 +160,14 @@ const trafficBySource = [
 const trafficChartConfig = {
 	visitors: { label: "Visitors", color: "var(--chart-3)" },
 } satisfies ChartConfig;
+
+// The same sources as rows of a horizontal bar list, one chart colour each,
+// in the pie charts' order.
+const trafficBySourceBars = trafficBySource.map((row, index) => ({
+	label: row.source,
+	visitors: row.visitors,
+	color: `var(--chart-${index + 1})`,
+}));
 
 const trafficShare = [
 	{ source: "organic", visitors: 4820, fill: "var(--color-organic)" },
@@ -493,7 +502,7 @@ export const Stat: Story = {
 					</CardHeader>
 					<CardContent className="fui:flex fui:flex-col fui:gap-3">
 						<div className="fui:flex fui:items-center fui:gap-2">
-							<span className="fui:font-heading fui:text-2xl fui:font-medium fui:tabular-nums">
+							<span className="fui:font-heading fui:text-2xl fui:font-bold fui:tabular-nums">
 								{stat.value}
 							</span>
 							<Badge variant="secondary">
@@ -677,6 +686,34 @@ export const BarChartCard: Story = {
 	),
 };
 
+export const BarChartHorizontal: Story = {
+	name: "Bar Chart Horizontal",
+	parameters: {
+		docs: {
+			description: {
+				story:
+					"`BarListChart` (Data Display / Dashboard) in a card: one row per category, the name on the left, a thin bar on a muted track and the value in its own column on the right. `barSize` sets the bar's thickness (12 by default, as thin as a `ProgressList` bar). The rows here are categories, so each takes its chart colour; when every row measures the same thing, give them one colour.",
+			},
+		},
+	},
+	render: (args) => (
+		<Card {...args} className="fui:max-w-md">
+			<CardHeader>
+				<CardTitle>Traffic by source</CardTitle>
+				<CardDescription>Unique visitors, last 30 days</CardDescription>
+			</CardHeader>
+			<CardContent>
+				<BarListChart
+					data={trafficBySourceBars}
+					dataKey="visitors"
+					config={trafficChartConfig}
+					labelWidth={72}
+				/>
+			</CardContent>
+		</Card>
+	),
+};
+
 function PieChartBasic() {
 	return (
 		<PieChartCard title="Pie Chart">
@@ -762,7 +799,7 @@ function PieChartDonutWithText() {
 											<tspan
 												x={viewBox.cx}
 												y={viewBox.cy}
-												className="fui:fill-foreground fui:text-3xl fui:font-bold"
+												className="fui:fill-foreground fui:font-heading fui:text-3xl fui:font-bold"
 											>
 												{totalVisitors.toLocaleString("en-US")}
 											</tspan>
@@ -847,12 +884,13 @@ export const ProgressList: Story = {
 			</CardHeader>
 			<CardContent>
 				<ProgressListRoot>
-					{projections.map((projection, index) => (
+					{projections.map((projection) => (
 						<ProgressListItem
 							key={projection.label}
 							label={projection.label}
 							value={projection.value}
-							color={`var(--chart-${(index % 4) + 2})`}
+							// One measure, so one colour. Was a chart colour per row.
+							color="var(--chart-3)"
 						/>
 					))}
 				</ProgressListRoot>

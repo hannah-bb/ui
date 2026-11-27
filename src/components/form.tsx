@@ -1,6 +1,5 @@
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
-import { cn } from "cn";
 import * as React from "react";
 import {
 	Controller,
@@ -102,7 +101,10 @@ function FormLabel({
 		<FieldLabel
 			data-slot="form-label"
 			data-error={!!error}
-			className={cn("fui:data-[error=true]:text-destructive", className)}
+			// The label keeps the text colour when the field is invalid; the
+			// control's border and the message carry the error. Was
+			// `data-[error=true]:text-destructive`.
+			className={className}
 			htmlFor={formItemId}
 			{...props}
 		/>

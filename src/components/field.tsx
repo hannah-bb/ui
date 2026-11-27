@@ -50,7 +50,10 @@ function FieldGroup({ className, ...props }: React.ComponentProps<"div">) {
 }
 
 const fieldVariants = cva(
-	"fui:group/field fui:flex fui:w-full fui:data-[invalid=true]:text-destructive",
+	// Invalid only colours the control's border and ring and the error message:
+	// the label and the user's own input keep the text colour. Was
+	// `data-[invalid=true]:text-destructive` on the whole field.
+	"fui:group/field fui:flex fui:w-full",
 	{
 		variants: {
 			orientation: {

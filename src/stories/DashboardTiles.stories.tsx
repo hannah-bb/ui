@@ -1,3 +1,9 @@
+import {
+	GaugeIcon,
+	PackageIcon,
+	SquaresFourIcon,
+	TagIcon,
+} from "@phosphor-icons/react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import * as React from "react";
 
@@ -7,6 +13,8 @@ import {
 	BarListChart,
 	type DashboardResource,
 	DashboardSection,
+	DashboardStat,
+	DashboardStatRow,
 	DashboardTile,
 } from "../components/dashboard";
 import {
@@ -53,9 +61,47 @@ function OnRequestTile() {
 	);
 }
 
+/** The catalogue's key figures, the first one as the accent. */
+function CatalogueStats({ loading = false }: { loading?: boolean }) {
+	return (
+		<DashboardStatRow>
+			<DashboardStat
+				tone="accent"
+				label="Online variants"
+				value="95%"
+				caption="38.954 of 41.207 variants"
+				icon={GaugeIcon}
+				loading={loading}
+			/>
+			<DashboardStat
+				label="Products"
+				value={12438}
+				caption="imported 3 hours ago"
+				icon={PackageIcon}
+				loading={loading}
+			/>
+			<DashboardStat
+				label="Variants"
+				value={41207}
+				caption="in the catalogue"
+				icon={SquaresFourIcon}
+				loading={loading}
+			/>
+			<DashboardStat
+				label="Attributes"
+				value={214}
+				caption="180 system, 34 from PIM"
+				icon={TagIcon}
+				loading={loading}
+			/>
+		</DashboardStatRow>
+	);
+}
+
 function DashboardKit() {
 	return (
 		<div className="fui:flex fui:flex-col fui:gap-8">
+			<CatalogueStats />
 			<DashboardSection title="Catalogue">
 				<OnlineShareTile resource={ready} />
 				<ProjectionsTile resource={ready} />
@@ -77,7 +123,7 @@ const meta = {
 		docs: {
 			description: {
 				component:
-					"Dashboard building blocks: `DashboardSection`, `DashboardTile` with its loading, error, empty and idle states, `DonutChart` and `BarListChart`.",
+					'Dashboard building blocks: `DashboardStatRow` with its `DashboardStat` key figures (`tone="accent"` for the lead one), `DashboardSection`, `DashboardTile` with its loading, error, empty and idle states, `DonutChart` and `BarListChart` (`barSize` for thin bars).',
 			},
 		},
 	},
@@ -127,6 +173,17 @@ export const WithBadge: Story = {
 			>
 				{(data) => <BarListChart data={data.projections} dataKey="value" />}
 			</DashboardTile>
+		</div>
+	),
+};
+
+/** Key figures: one accent, the rest default; then the same row loading. */
+export const Stats: Story = {
+	name: "Key figures",
+	render: () => (
+		<div className="fui:flex fui:flex-col fui:gap-6">
+			<CatalogueStats />
+			<CatalogueStats loading />
 		</div>
 	),
 };

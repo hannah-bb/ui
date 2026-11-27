@@ -1,0 +1,143 @@
+/*
+ * The motion layer: hovers, presses, menus and indicators, with one set of
+ * timings. Only colour, transform and opacity move; widths, heights, margins
+ * and padding never animate (one exception: the sidebar's collapse to icons
+ * keeps its width transition), and nothing moves on scroll. Nothing overshoots.
+ * Under reduced motion colours still change and everything else stands still.
+ */
+:root {
+	--m-in: 150ms; /* a hover arriving */
+	--m-out: 120ms; /* a hover leaving */
+	--m-press: 90ms;
+	--m-field: 140ms; /* a field's border and ring */
+	--m-card: 180ms; /* a linked card lifting */
+	--m-panel: 200ms; /* a menu opening */
+	--m-close: 120ms; /* a menu closing */
+	--m-slide: 240ms; /* an indicator travelling */
+	--m-ease: cubic-bezier(0.2, 0.8, 0.2, 1); /* every UI step */
+	--m-ease-io: cubic-bezier(0.65, 0, 0.35, 1); /* travel only */
+}
+
+@layer components {
+	/* Buttons: the fill changes, the box steps up 1px under a fine pointer, a
+	   press sinks it 1px below rest and scales it .985. A text-link button keeps
+	   its place and only scales. A button opening a menu does not sink. */
+	[data-slot="button"] {
+		transition-property:
+			color, background-color, border-color, translate, scale;
+		transition-duration: var(--m-out);
+		transition-timing-function: var(--m-ease);
+	}
+	@media (hover: hover) and (pointer: fine) {
+		[data-slot="button"]:not(
+				:disabled,
+				[aria-disabled="true"],
+				[data-variant="link"]
+			):hover {
+			translate: 0 -1px;
+			transition-duration: var(--m-in);
+		}
+	}
+	[data-slot="button"]:not(
+			:disabled,
+			[aria-disabled="true"],
+			[aria-haspopup],
+			[data-variant="link"]
+		):active {
+		translate: 0 1px;
+		scale: 0.985;
+		transition-duration: var(--m-press);
+	}
+	[data-slot="button"][data-variant="link"]:not(:disabled):active {
+		scale: 0.985;
+		transition-duration: var(--m-press);
+	}
+
+	/* A card that is itself a link or button lifts 2px and its border darkens
+	   a step. */
+	:is(a, button)[data-slot="card"] {
+		transition-property: background-color, border-color, translate;
+		transition-duration: var(--m-out);
+		transition-timing-function: var(--m-ease);
+	}
+	@media (hover: hover) and (pointer: fine) {
+		:is(a, button)[data-slot="card"]:hover {
+			translate: 0 -2px;
+			border-color: color-mix(in oklab, var(--border), var(--foreground) 12%);
+			transition-duration: var(--m-card);
+		}
+	}
+
+	/* An arrow on a link moves 3px on and settles back. */
+	[data-slot="dashboard-tile-link"] svg {
+		transition: translate var(--m-out) var(--m-ease);
+	}
+	@media (hover: hover) and (pointer: fine) {
+		[data-slot="dashboard-tile-link"]:hover svg {
+			translate: 3px 0;
+			transition-duration: var(--m-in);
+		}
+	}
+
+	/* A link's underline draws from the left on hover and leaves to the right.
+	   Where links stay underlined (`data-underline-links`) it rests on a faint
+	   hairline. */
+	.fui-link {
+		text-decoration: none;
+		background-image: linear-gradient(currentColor, currentColor);
+		background-repeat: no-repeat;
+		background-position: 100% 100%;
+		background-size: 0% 1px;
+		transition: background-size var(--m-out) var(--m-ease);
+	}
+	.fui-link:is(:hover, :focus-visible) {
+		background-position: 0 100%;
+		background-size: 100% 1px;
+		transition-duration: var(--m-in);
+	}
+	:where([data-underline-links], [data-underline-links] *) .fui-link {
+		background-image:
+			linear-gradient(currentColor, currentColor),
+			linear-gradient(
+				color-mix(in oklab, currentColor 35%, transparent),
+				color-mix(in oklab, currentColor 35%, transparent)
+			);
+		background-position:
+			100% 100%,
+			0 100%;
+		background-size:
+			0% 1px,
+			100% 1px;
+	}
+	:where([data-underline-links], [data-underline-links] *)
+		.fui-link:is(:hover, :focus-visible) {
+		background-position:
+			0 100%,
+			0 100%;
+		background-size:
+			100% 1px,
+			100% 1px;
+	}
+}
+
+/* Scoped to the library's own parts (`data-slot`), so a host's own motion is
+   its own business. */
+@media (prefers-reduced-motion: reduce) {
+	[data-slot],
+	[data-slot]::before,
+	[data-slot]::after {
+		animation-duration: 1ms !important;
+		animation-iteration-count: 1 !important;
+		transition-property:
+			color, background-color, border-color, opacity !important;
+	}
+	[data-slot="button"],
+	:is(a, button)[data-slot="card"],
+	[data-slot="dashboard-tile-link"] svg {
+		translate: none !important;
+		scale: none !important;
+	}
+	.fui-link {
+		transition: none;
+	}
+}

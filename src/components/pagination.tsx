@@ -182,6 +182,9 @@ function PaginationPager({
 	const current = Math.min(Math.max(page, 1), lastPage);
 	const atStart = current <= 1;
 	const atEnd = current >= lastPage;
+	// A single page has nowhere to go: the page-size select stays, the
+	// buttons go.
+	const singlePage = pageCount === 1 && page === 1;
 
 	return (
 		<div
@@ -219,7 +222,7 @@ function PaginationPager({
 			<nav
 				aria-label="pagination"
 				data-slot="pagination"
-				className="fui:ml-auto"
+				className={cn("fui:ml-auto", singlePage && "fui:hidden")}
 			>
 				<PaginationContent>
 					<PaginationItem>

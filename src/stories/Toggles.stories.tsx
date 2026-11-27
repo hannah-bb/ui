@@ -26,11 +26,10 @@ function ToggleGallery({ size = "default" }: { size?: Size }) {
 		<div className="fui:flex fui:flex-col fui:gap-10">
 			<Section
 				title="Tabs"
-				description="Swap the content below for a different view of the page. Exactly one tab is always active."
+				description='Swap the content below for a different view of the page. Exactly one tab is always active. A pill track, the default everywhere; variant="line" (an underline) is kept only for compatibility.'
 			>
 				<PageTabs />
 			</Section>
-
 			<Section
 				title="Toggle Group"
 				description="Change how the same content is shown: a layout, a period. One option stays picked; the content itself stays."

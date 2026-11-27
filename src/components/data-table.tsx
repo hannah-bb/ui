@@ -2,8 +2,8 @@ import {
 	ArrowDownIcon,
 	ArrowUpIcon,
 	CaretUpDownIcon,
+	ColumnsIcon,
 	MagnifyingGlassIcon,
-	SlidersHorizontalIcon,
 } from "@phosphor-icons/react";
 import {
 	type Column,
@@ -35,6 +35,7 @@ import {
 import { cn } from "cn";
 import * as React from "react";
 
+import { Alert, AlertAction, AlertDescription } from "@/components/alert";
 import { Button } from "@/components/button";
 import { Checkbox } from "@/components/checkbox";
 import {
@@ -178,12 +179,28 @@ function DataTableColumnHeader<
 						? `${title}, sorted descending`
 						: `${title}, not sorted`
 			}
-			// The sort line is a bottom border on the title, so the icon stays
-			// outside it; a transparent top border keeps the title centred.
-			className="fui:-mx-2 fui:h-7 fui:gap-1 fui:font-medium fui:no-underline fui:hover:bg-transparent fui:dark:hover:bg-transparent fui:aria-expanded:bg-transparent fui:[&>span]:border-y-2 fui:[&>span]:border-transparent fui:[&>span]:py-0.5 fui:not-data-[sorted=true]:hover:[&>span]:border-b-border fui:data-[sorted=true]:[&>span]:border-b-foreground"
+			// The sorted column looks like the active navigation entry (the
+			// sidebar on the canvas background): a white pill (`bg-card`,
+			// `rounded-lg`, `shadow-sm`, 12px side padding) and medium weight,
+			// without the sidebar's underline. Unsorted columns get the pill at 60% on
+			// hover, as an inactive entry does. `-mx-3` takes the padding back,
+			// so the title still starts (or, right-aligned, ends) where the cell
+			// text does; with `align="end"` the arrow sits before the title.
+			// Was an underline only, with the button's padding pulled back by
+			// `-mx-2` (4px off).
+			className={cn(
+				"fui:-mx-3 fui:h-7 fui:gap-1 fui:rounded-lg fui:border-x-0 fui:px-3 fui:has-data-[icon=inline-end]:pr-3 fui:has-data-[icon=inline-start]:pl-3",
+				"fui:font-medium fui:no-underline",
+				"fui:hover:bg-card/60 fui:dark:hover:bg-card/60 fui:aria-expanded:bg-transparent",
+				"fui:data-[sorted=true]:bg-card fui:data-[sorted=true]:shadow-sm fui:data-[sorted=true]:text-foreground fui:data-[sorted=true]:hover:bg-card",
+				align === "end" && "fui:flex-row-reverse",
+			)}
 			data-sorted={sorted !== false}
 		>
 			<span>{title}</span>
+			{/* The up-down caret on every sortable column at 50%, so sorting
+			    is visible without hovering; the sorted column shows its arrow.
+			    Was the caret on hover and focus only. */}
 			<Icon
 				data-icon="inline-end"
 				className={cn(sorted === false && "fui:opacity-50")}
@@ -292,6 +309,14 @@ type DataTableProps<TData extends Record<string, any>> = Omit<
 	 * every control on that row shares a bottom edge.
 	 */
 	toolbarSize?: "default" | "sm";
+	/**
+	 * `card` puts the toolbar, the table and the pagination in one bordered,
+	 * rounded box (`rounded-2xl`), with a tinted header row and the pagination
+	 * as its footer: for a listing that is the page's main content. `default`,
+	 * a bordered table with the toolbar and pagination outside it, suits a
+	 * table that already sits in a card, such as a `SectionCard`.
+	 */
+	variant?: "default" | "card";
 	/** Show pagination controls. Pass `false` to render every row. */
 	pageSize?: number | false;
 	pageSizeOptions?: number[];
@@ -302,8 +327,22 @@ type DataTableProps<TData extends Record<string, any>> = Omit<
 	/** Shows placeholder rows while there are no rows yet; rows already shown stay during a refetch. */
 	loading?: boolean;
 	loadingRows?: number;
+	/**
+	 * A failed load, shown in place of the rows as a destructive alert, so it
+	 * is not mistaken for an empty list ("No results."). Takes precedence over
+	 * `loading` and `empty`. Pass the message; nothing or `false` hides it.
+	 */
+	error?: React.ReactNode;
+	/** Shows a button beside `error` that runs it, typically a refetch. */
+	onRetry?: () => void;
+	retryLabel?: React.ReactNode;
 	/** Extra controls rendered in the toolbar, after the search field. */
 	toolbar?: React.ReactNode;
+	/**
+	 * Table-level controls at the toolbar's end, right before the column menu
+	 * (a `FilterSort`, say). They stay beside it when the filters wrap.
+	 */
+	toolbarEnd?: React.ReactNode;
 	/** Optional detail row rendered directly below each data row. */
 	renderSubComponent?: (row: DataTableRow<TData>) => React.ReactNode;
 
@@ -369,6 +408,7 @@ function DataTable<
 	searchable = false,
 	hideableColumns = false,
 	toolbarSize = "default",
+	variant = "default",
 	pageSize = DEFAULT_PAGE_SIZE,
 	pageSizeOptions = [5, 10, 20, 50],
 	enableRowSelection = false,
@@ -376,7 +416,11 @@ function DataTable<
 	empty = "No results.",
 	loading = false,
 	loadingRows = 5,
+	error,
+	onRetry,
+	retryLabel = "Try again",
 	toolbar,
+	toolbarEnd,
 	renderSubComponent,
 	className,
 	sorting: sortingProp,
@@ -475,23 +519,60 @@ function DataTable<
 	}, [rowSelection]);
 
 	const rows = table.getRowModel().rows;
-	const showToolbar = searchable !== false || hideableColumns || !!toolbar;
+	const showToolbar =
+		searchable !== false || hideableColumns || !!toolbar || !!toolbarEnd;
+	const card = variant === "card";
+	// No footer when every row fits even the smallest page: there is nothing
+	// to page through or resize. Only when the total is known (under server
+	// paging that takes `rowCount`) and on the first page, so a reader is never
+	// left on an empty later page without a way back.
+	const totalRows =
+		manualPagination && rowCount === undefined
+			? undefined
+			: table.getRowCount();
+	const fitsSmallestPage =
+		totalRows !== undefined &&
+		pageSizeOptions.length > 0 &&
+		totalRows <= Math.min(...pageSizeOptions) &&
+		table.state.pagination.pageIndex === 0;
+	const pager = pageSize !== false && !fitsSmallestPage && (
+		<PaginationPager
+			page={table.state.pagination.pageIndex + 1}
+			pageCount={table.getPageCount()}
+			onPageChange={(page) => table.setPageIndex(page - 1)}
+			pageSize={table.state.pagination.pageSize}
+			pageSizeOptions={pageSizeOptions}
+			onPageSizeChange={(size) => table.setPageSize(size)}
+		/>
+	);
 
 	return (
 		<div
 			data-slot="data-table"
-			className={cn("fui:flex fui:flex-col fui:gap-3", className)}
+			data-variant={variant}
+			className={cn(
+				card
+					? "fui:flex fui:flex-col fui:overflow-hidden fui:rounded-2xl fui:border fui:bg-card"
+					: "fui:flex fui:flex-col fui:gap-3",
+				className,
+			)}
 			{...props}
 		>
 			{showToolbar && (
 				// The column menu sits outside the wrapping container so it stays put
 				// when the filters wrap.
-				<div className="fui:group/toolbar fui:flex fui:items-start fui:gap-6">
+				<div
+					className={cn(
+						"fui:group/toolbar fui:flex fui:items-start fui:gap-6",
+						card && "fui:p-3",
+					)}
+				>
 					<div className="fui:flex fui:min-w-0 fui:flex-1 fui:flex-wrap fui:items-end fui:gap-2">
 						{searchable !== false && (
 							<InputGroup
 								className={cn(
-									"fui:w-full fui:sm:w-64",
+									"fui:w-full",
+									card ? "fui:sm:w-70" : "fui:sm:w-64",
 									toolbarSize === "sm" && "fui:h-8",
 								)}
 							>
@@ -510,51 +591,94 @@ function DataTable<
 						)}
 						{toolbar}
 					</div>
-					{hideableColumns && (
-						<div className="fui:flex fui:shrink-0 fui:flex-col fui:gap-1">
-							<FilterLabelSpacer className="fui:hidden fui:group-has-data-[slot=filter-field]/toolbar:block" />
-							<DropdownMenu>
-								<DropdownMenuTrigger
-									render={
-										<Button variant="outline" size={toolbarSize}>
-											<SlidersHorizontalIcon data-icon="inline-start" />
-											Columns
-										</Button>
-									}
-								/>
-								<DropdownMenuContent align="end" className="fui:w-44">
-									<DropdownMenuGroup>
-										<DropdownMenuLabel>Toggle columns</DropdownMenuLabel>
-									</DropdownMenuGroup>
-									<DropdownMenuSeparator />
-									<DropdownMenuGroup>
-										{table
-											.getAllColumns()
-											.filter((column) => column.getCanHide())
-											.map((column) => (
-												<DropdownMenuCheckboxItem
-													key={column.id}
-													checked={column.getIsVisible()}
-													onCheckedChange={(value) =>
-														column.toggleVisibility(!!value)
-													}
-													onSelect={(event) => event.preventDefault()}
-													className="fui:capitalize"
-												>
-													{column.id}
-												</DropdownMenuCheckboxItem>
-											))}
-									</DropdownMenuGroup>
-								</DropdownMenuContent>
-							</DropdownMenu>
+					{/* The end group (toolbarEnd, then the column menu) shares one
+					    row, so it never splits when the filters wrap. */}
+					{(toolbarEnd || hideableColumns) && (
+						<div
+							data-slot="data-table-toolbar-end"
+							className="fui:flex fui:shrink-0 fui:items-end fui:gap-2"
+						>
+							{toolbarEnd}
+							{hideableColumns && (
+								<div className="fui:flex fui:shrink-0 fui:flex-col fui:gap-1">
+									{/* Only beside a visible field label: a toolbar-style bar's
+								    search keeps its label for assistive tech only. */}
+									<FilterLabelSpacer className="fui:hidden fui:group-has-[[data-slot=filter-field]:not([data-label-hidden])]/toolbar:block" />
+									{/* An icon button with a tooltip, as the toolbar's other
+								    table-level action. Was an outline button labelled
+								    "Columns". */}
+									<DropdownMenu>
+										<Tooltip>
+											<DropdownMenuTrigger
+												render={
+													<TooltipTrigger
+														render={
+															// Tinted only while a column is hidden; outlined
+															// at rest. Was always `secondary`.
+															<Button
+																variant={
+																	table
+																		.getAllColumns()
+																		.some(
+																			(column) =>
+																				column.getCanHide() &&
+																				!column.getIsVisible(),
+																		)
+																		? "secondary"
+																		: "outline"
+																}
+																size={toolbarSize === "sm" ? "icon-sm" : "icon"}
+																aria-label="Columns"
+															>
+																<ColumnsIcon />
+															</Button>
+														}
+													/>
+												}
+											/>
+											<TooltipContent>Columns</TooltipContent>
+										</Tooltip>
+										<DropdownMenuContent align="end" className="fui:w-44">
+											<DropdownMenuGroup>
+												<DropdownMenuLabel>Toggle columns</DropdownMenuLabel>
+											</DropdownMenuGroup>
+											<DropdownMenuSeparator />
+											<DropdownMenuGroup>
+												{table
+													.getAllColumns()
+													.filter((column) => column.getCanHide())
+													.map((column) => (
+														<DropdownMenuCheckboxItem
+															key={column.id}
+															checked={column.getIsVisible()}
+															onCheckedChange={(value) =>
+																column.toggleVisibility(!!value)
+															}
+															onSelect={(event) => event.preventDefault()}
+															className="fui:capitalize"
+														>
+															{column.id}
+														</DropdownMenuCheckboxItem>
+													))}
+											</DropdownMenuGroup>
+										</DropdownMenuContent>
+									</DropdownMenu>
+								</div>
+							)}
 						</div>
 					)}
 				</div>
 			)}
 
-			<div className="fui:overflow-hidden fui:rounded-lg fui:border fui:bg-card">
+			<div
+				className={cn(
+					!card && "fui:overflow-hidden fui:rounded-lg fui:border fui:bg-card",
+				)}
+			>
 				<Table aria-busy={loading || undefined}>
-					<TableHeader>
+					<TableHeader
+						className={cn(card && "fui:bg-muted fui:[&_tr]:border-b-0")}
+					>
 						{table.getHeaderGroups().map((headerGroup) => (
 							<TableRow key={headerGroup.id}>
 								{headerGroup.headers.map((header) => (
@@ -578,7 +702,25 @@ function DataTable<
 						))}
 					</TableHeader>
 					<TableBody>
-						{loading && rows.length === 0 ? (
+						{error !== undefined && error !== null && error !== false ? (
+							<TableRow className="fui:hover:bg-transparent">
+								<TableCell
+									colSpan={table.getAllLeafColumns().length}
+									className="fui:p-4 fui:whitespace-normal"
+								>
+									<Alert data-slot="data-table-error" variant="destructive">
+										<AlertDescription>{error}</AlertDescription>
+										{onRetry ? (
+											<AlertAction>
+												<Button variant="outline" size="sm" onClick={onRetry}>
+													{retryLabel}
+												</Button>
+											</AlertAction>
+										) : null}
+									</Alert>
+								</TableCell>
+							</TableRow>
+						) : loading && rows.length === 0 ? (
 							Array.from({ length: loadingRows }, (_, index) => (
 								// biome-ignore lint/suspicious/noArrayIndexKey: static list
 								<TableRow key={index} className="fui:hover:bg-transparent">
@@ -634,16 +776,14 @@ function DataTable<
 				</Table>
 			</div>
 
-			{pageSize !== false && (
-				<PaginationPager
-					page={table.state.pagination.pageIndex + 1}
-					pageCount={table.getPageCount()}
-					onPageChange={(page) => table.setPageIndex(page - 1)}
-					pageSize={table.state.pagination.pageSize}
-					pageSizeOptions={pageSizeOptions}
-					onPageSizeChange={(size) => table.setPageSize(size)}
-				/>
-			)}
+			{pager &&
+				(card ? (
+					<div data-slot="data-table-footer" className="fui:border-t fui:p-3">
+						{pager}
+					</div>
+				) : (
+					pager
+				))}
 		</div>
 	);
 }

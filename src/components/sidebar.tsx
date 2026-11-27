@@ -46,10 +46,26 @@ function useSidebar() {
 	return context;
 }
 
+/**
+ * What sits behind an `inset` sidebar and its content.
+ *
+ * - `default`: the sidebar colour (`--sidebar`), so sidebar and page read as
+ *   one surface around the content.
+ * - `canvas`: the theme's `--canvas-image` (a tinted canvas with a soft glow,
+ *   fixed to the viewport). The sidebar drops its own background and sits on
+ *   the canvas; `SidebarInset` becomes a `--panel` box with a 12px gap to the
+ *   window edges and `rounded-2xl` corners.
+ *
+ * Only affects `variant="inset"`, and only from `md` up: on small screens the
+ * sidebar is a sheet and the content fills the screen.
+ */
+type SidebarBackground = "default" | "canvas";
+
 function SidebarProvider({
 	defaultOpen = true,
 	open: openProp,
 	onOpenChange: setOpenProp,
+	background = "default",
 	className,
 	style,
 	children,
@@ -58,6 +74,8 @@ function SidebarProvider({
 	defaultOpen?: boolean;
 	open?: boolean;
 	onOpenChange?: (open: boolean) => void;
+	/** See {@link SidebarBackground}. */
+	background?: SidebarBackground;
 }) {
 	const isMobile = useIsMobile();
 	const [openMobile, setOpenMobile] = React.useState(false);
@@ -123,6 +141,7 @@ function SidebarProvider({
 		<SidebarContext.Provider value={contextValue}>
 			<div
 				data-slot="sidebar-wrapper"
+				data-background={background}
 				style={
 					{
 						"--sidebar-width": SIDEBAR_WIDTH,
@@ -132,6 +151,9 @@ function SidebarProvider({
 				}
 				className={cn(
 					"fui:group/sidebar-wrapper fui:flex fui:min-h-svh fui:w-full fui:has-data-[variant=inset]:bg-sidebar",
+					// `background="canvas"`: the canvas is a background image, so
+					// it layers over `bg-sidebar` instead of competing with it.
+					"fui:md:data-[background=canvas]:has-data-[variant=inset]:bg-(image:--canvas-image) fui:md:data-[background=canvas]:has-data-[variant=inset]:bg-fixed",
 					className,
 				)}
 				{...props}
@@ -237,7 +259,7 @@ function Sidebar({
 				<div
 					data-sidebar="sidebar"
 					data-slot="sidebar-inner"
-					className="fui:flex fui:size-full fui:flex-col fui:bg-sidebar fui:group-data-[variant=floating]:rounded-lg fui:group-data-[variant=floating]:shadow-sm fui:group-data-[variant=floating]:ring-1 fui:group-data-[variant=floating]:ring-sidebar-border"
+					className="fui:flex fui:size-full fui:flex-col fui:bg-sidebar fui:group-data-[variant=floating]:rounded-lg fui:group-data-[variant=floating]:shadow-sm fui:group-data-[variant=floating]:ring-1 fui:group-data-[variant=floating]:ring-sidebar-border fui:group-data-[variant=inset]:group-data-[background=canvas]/sidebar-wrapper:bg-transparent"
 				>
 					{children}
 				</div>
@@ -303,6 +325,11 @@ function SidebarInset({ className, ...props }: React.ComponentProps<"main">) {
 			data-slot="sidebar-inset"
 			className={cn(
 				"fui:relative fui:flex fui:w-full fui:min-w-0 fui:flex-1 fui:flex-col fui:bg-background fui:md:peer-data-[variant=inset]:m-2 fui:md:peer-data-[variant=inset]:ml-0 fui:md:peer-data-[variant=inset]:rounded-xl fui:md:peer-data-[variant=inset]:shadow-sm fui:md:peer-data-[variant=inset]:peer-data-[state=collapsed]:ml-2",
+				// `background="canvas"` on the provider: a panel on the canvas,
+				// 12px from the window edges, with the theme's softer
+				// `--panel-shadow` instead of `shadow-sm`. The extra group selector
+				// outranks the defaults above, so these win without `!`.
+				"fui:md:peer-data-[variant=inset]:group-data-[background=canvas]/sidebar-wrapper:my-3 fui:md:peer-data-[variant=inset]:group-data-[background=canvas]/sidebar-wrapper:mr-3 fui:md:peer-data-[variant=inset]:peer-data-[state=collapsed]:group-data-[background=canvas]/sidebar-wrapper:ml-3 fui:md:peer-data-[variant=inset]:group-data-[background=canvas]/sidebar-wrapper:rounded-2xl fui:md:peer-data-[variant=inset]:group-data-[background=canvas]/sidebar-wrapper:bg-panel fui:md:peer-data-[variant=inset]:group-data-[background=canvas]/sidebar-wrapper:shadow-panel",
 				className,
 			)}
 			{...props}
@@ -481,11 +508,25 @@ function SidebarMenuItem({ className, ...props }: React.ComponentProps<"li">) {
 	);
 }
 
+// On the canvas (`background="canvas"`) the active entry is a raised pill
+// (`bg-card`, `shadow-sm`) instead of the line, and hover a fainter one;
+// section triggers (`aria-expanded`) get none. `!` switches the line off, as
+// its rules have the same selector weight.
+const canvasActivePill = [
+	"fui:group-data-[background=canvas]/sidebar-wrapper:data-active:[&:not([aria-expanded])]:bg-card",
+	"fui:group-data-[background=canvas]/sidebar-wrapper:data-active:[&:not([aria-expanded])]:shadow-sm",
+	"fui:group-data-[background=canvas]/sidebar-wrapper:not-data-active:hover:bg-card/60",
+	"fui:group-data-[background=canvas]/sidebar-wrapper:[&>span:not([data-slot])]:border-b-transparent!",
+].join(" ");
+
 // The active line is a bottom border, not an underline, which the truncated
 // label's overflow would clip. `span:not([data-slot])` skips avatars; an active
 // section trigger (`aria-expanded`) holds the page but is not it, so it gets the hover line.
 const sidebarMenuButtonVariants = cva(
-	"fui:peer/menu-button fui:group/menu-button fui:flex fui:w-full fui:items-center fui:gap-2 fui:overflow-hidden fui:rounded-lg fui:px-3 fui:py-2 fui:text-left fui:text-sm fui:ring-sidebar-ring fui:outline-hidden fui:transition-[width,height,padding] fui:group-has-data-[sidebar=menu-action]/menu-item:pr-8 fui:group-data-[collapsible=icon]:size-8! fui:group-data-[collapsible=icon]:p-2! fui:focus-visible:ring-2 fui:disabled:pointer-events-none fui:disabled:opacity-50 fui:aria-disabled:pointer-events-none fui:aria-disabled:opacity-50 fui:data-active:font-medium fui:[&>span:not([data-slot])]:border-y-2 fui:[&>span:not([data-slot])]:border-transparent fui:[&>span:not([data-slot])]:py-0.5 fui:not-data-active:hover:[&>span:not([data-slot])]:border-b-sidebar-border fui:data-active:[&>span:not([data-slot])]:border-b-foreground fui:data-active:[&[aria-expanded]>span:not([data-slot])]:border-b-sidebar-border fui:data-active:[&[aria-expanded]]:font-normal fui:group-data-[collapsible=icon]:hover:bg-sidebar-accent fui:group-data-[collapsible=icon]:data-active:bg-sidebar-accent fui:[&_svg]:size-4 fui:[&_svg]:shrink-0 fui:[&>span:last-child]:truncate",
+	[
+		"fui:peer/menu-button fui:group/menu-button fui:flex fui:w-full fui:items-center fui:gap-2 fui:overflow-hidden fui:rounded-lg fui:px-3 fui:py-2 fui:text-left fui:text-sm fui:ring-sidebar-ring fui:outline-hidden fui:transition-[width,height,padding,color,background-color] fui:group-has-data-[sidebar=menu-action]/menu-item:pr-8 fui:group-data-[collapsible=icon]:size-8! fui:group-data-[collapsible=icon]:p-2! fui:focus-visible:ring-2 fui:disabled:pointer-events-none fui:disabled:opacity-50 fui:aria-disabled:pointer-events-none fui:aria-disabled:opacity-50 fui:data-active:font-medium fui:[&>span:not([data-slot])]:border-y-2 fui:[&>span:not([data-slot])]:border-transparent fui:[&>span:not([data-slot])]:py-0.5 fui:not-data-active:hover:[&>span:not([data-slot])]:border-b-sidebar-border fui:data-active:[&>span:not([data-slot])]:border-b-foreground fui:data-active:[&[aria-expanded]>span:not([data-slot])]:border-b-sidebar-border fui:data-active:[&[aria-expanded]]:font-normal fui:group-data-[collapsible=icon]:hover:bg-sidebar-accent fui:group-data-[collapsible=icon]:data-active:bg-sidebar-accent fui:[&_svg]:size-4 fui:[&_svg]:shrink-0 fui:[&>span:last-child]:truncate",
+		canvasActivePill,
+	],
 	{
 		variants: {
 			variant: {
@@ -619,6 +660,11 @@ function SidebarMenuSkeleton({
 	const [width] = React.useState(() => {
 		return `${Math.floor(Math.random() * 40) + 50}%`;
 	});
+	// On the canvas, `bg-muted` (light grey) disappears against the tinted
+	// background; the bars take the active pill's colour instead (white,
+	// dark mode `--card`).
+	const canvasBar =
+		"fui:group-data-[background=canvas]/sidebar-wrapper:bg-card";
 
 	return (
 		<div
@@ -632,12 +678,15 @@ function SidebarMenuSkeleton({
 		>
 			{showIcon && (
 				<Skeleton
-					className="fui:size-4 fui:rounded-md"
+					className={cn("fui:size-4 fui:rounded-md", canvasBar)}
 					data-sidebar="menu-skeleton-icon"
 				/>
 			)}
 			<Skeleton
-				className="fui:h-4 fui:max-w-(--skeleton-width) fui:flex-1"
+				className={cn(
+					"fui:h-4 fui:max-w-(--skeleton-width) fui:flex-1",
+					canvasBar,
+				)}
 				data-sidebar="menu-skeleton-text"
 				style={
 					{
@@ -694,6 +743,7 @@ function SidebarMenuSubButton({
 			{
 				className: cn(
 					"fui:flex fui:h-7 fui:min-w-0 fui:-translate-x-px fui:items-center fui:gap-2 fui:overflow-hidden fui:rounded-md fui:px-2 fui:text-sidebar-foreground fui:ring-sidebar-ring fui:outline-hidden fui:group-data-[collapsible=icon]:hidden fui:focus-visible:ring-2 fui:disabled:pointer-events-none fui:disabled:opacity-50 fui:aria-disabled:pointer-events-none fui:aria-disabled:opacity-50 fui:data-[size=md]:text-sm fui:data-[size=sm]:text-xs fui:data-active:font-medium fui:[&>span:not([data-slot])]:border-y-2 fui:[&>span:not([data-slot])]:border-transparent fui:[&>span:not([data-slot])]:py-0.5 fui:not-data-active:hover:[&>span:not([data-slot])]:border-b-sidebar-border fui:data-active:[&>span:not([data-slot])]:border-b-foreground fui:[&>span:last-child]:truncate fui:[&>svg]:size-4 fui:[&>svg]:shrink-0 fui:[&>svg]:text-sidebar-accent-foreground",
+					canvasActivePill,
 					className,
 				),
 			},

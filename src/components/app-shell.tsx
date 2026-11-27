@@ -43,17 +43,24 @@ function AppShell({
 	sidebar,
 	header,
 	defaultOpen,
+	background,
 	className,
 	children,
 }: {
 	sidebar: React.ReactNode;
 	header?: React.ReactNode;
 	defaultOpen?: boolean;
+	/**
+	 * `canvas` puts the sidebar on the theme's tinted canvas (`--canvas-image`)
+	 * and the page in a rounded `--panel` box. Opt-in; `default` keeps the
+	 * sidebar and page on one surface. See `SidebarProvider`.
+	 */
+	background?: React.ComponentProps<typeof SidebarProvider>["background"];
 	className?: string;
 	children: React.ReactNode;
 }) {
 	return (
-		<SidebarProvider defaultOpen={defaultOpen}>
+		<SidebarProvider defaultOpen={defaultOpen} background={background}>
 			{sidebar}
 			<SidebarInset className={className}>
 				<AppHeader>{header}</AppHeader>
@@ -68,6 +75,8 @@ function AppShell({
 	);
 }
 
+// On the canvas (`AppShell background="canvas"`) the header is a slim 48px row
+// inside the panel: no bottom border or divider, indented like the page.
 function AppHeader({
 	className,
 	children,
@@ -78,6 +87,12 @@ function AppHeader({
 			data-slot="app-header"
 			className={cn(
 				"fui:sticky fui:top-0 fui:z-10 fui:flex fui:h-16 fui:shrink-0 fui:items-center fui:gap-2 fui:border-b fui:bg-background/80 fui:px-4 fui:backdrop-blur",
+				// On the canvas the header sits inside the `--panel` box: take its
+				// colour (dark mode: `--card`, not `--background`) and its corners.
+				"fui:group-data-[background=canvas]/sidebar-wrapper:bg-panel/80 fui:md:group-data-[background=canvas]/sidebar-wrapper:rounded-t-2xl",
+				// ...and is a slim row rather than a band. Was `h-16 border-b px-4`
+				// with a divider after the trigger, as without the canvas.
+				"fui:group-data-[background=canvas]/sidebar-wrapper:h-12 fui:group-data-[background=canvas]/sidebar-wrapper:border-b-0 fui:md:group-data-[background=canvas]/sidebar-wrapper:px-6",
 				className,
 			)}
 			{...props}
@@ -85,7 +100,7 @@ function AppHeader({
 			<SidebarTrigger className="fui:-ml-1" />
 			<Separator
 				orientation="vertical"
-				className="fui:mr-2 fui:h-4 fui:self-center!"
+				className="fui:mr-2 fui:h-4 fui:self-center! fui:group-data-[background=canvas]/sidebar-wrapper:hidden"
 			/>
 			{children}
 		</header>
@@ -278,7 +293,7 @@ function SidebarNavEntry({
 						<SidebarMenuButton isActive={isActive} tooltip={item.name}>
 							<Icon />
 							<span>{item.name}</span>
-							<CaretRightIcon className="fui:ml-auto fui:size-4 fui:transition-transform fui:duration-200 fui:group-data-open/collapsible:rotate-90" />
+							<CaretRightIcon className="fui:ml-auto fui:size-4 fui:transition-transform fui:duration-(--m-panel) fui:ease-(--m-ease) fui:group-data-open/collapsible:rotate-90" />
 						</SidebarMenuButton>
 					}
 				/>
@@ -331,8 +346,12 @@ function SidebarUserMenu({
 					<DropdownMenuTrigger
 						render={
 							<SidebarMenuButton size="lg" tooltip={tooltip}>
-								<Avatar className="fui:size-8 fui:rounded-lg">
-									<AvatarFallback className="fui:rounded-lg">
+								{/* A circle, like every Avatar (was `rounded-lg` here). On
+								    the canvas it is one tint deeper than the canvas, with
+								    initials in `tertiary-foreground` and no outline (Figma
+								    `.fui/Avatar`); without it, `bg-muted` as before. */}
+								<Avatar className="fui:size-8 fui:group-data-[background=canvas]/sidebar-wrapper:after:hidden">
+									<AvatarFallback className="fui:group-data-[background=canvas]/sidebar-wrapper:bg-canvas-tint fui:group-data-[background=canvas]/sidebar-wrapper:text-tertiary-foreground">
 										{initials}
 									</AvatarFallback>
 								</Avatar>

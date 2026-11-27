@@ -104,6 +104,23 @@ export const Compact: Story = {
 	),
 };
 
+/** The row's lead figure in the dashboard's blue (`tone="accent"`). */
+export const Accent: Story = {
+	render: () => (
+		<StatCardRow>
+			{catalogue.map((entry, index) => (
+				<StatCard
+					key={entry.label}
+					size="sm"
+					tone={index === 0 ? "accent" : "default"}
+					label={entry.label}
+					value={entry.value}
+				/>
+			))}
+		</StatCardRow>
+	),
+};
+
 export const AsFilter: Story = {
 	name: "As filter",
 	render: () => <FilterCards />,

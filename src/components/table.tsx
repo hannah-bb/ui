@@ -62,12 +62,14 @@ function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
 	);
 }
 
+// Column labels in muted text, so the header reads lighter than the data
+// under it, in the plain table and the DataTable alike. Was `text-foreground`.
 function TableHead({ className, ...props }: React.ComponentProps<"th">) {
 	return (
 		<th
 			data-slot="table-head"
 			className={cn(
-				"fui:h-12 fui:px-3 fui:text-left fui:align-middle fui:font-medium fui:whitespace-nowrap fui:text-foreground fui:[&:has([role=checkbox])]:pr-0",
+				"fui:h-12 fui:px-3 fui:text-left fui:align-middle fui:font-medium fui:whitespace-nowrap fui:text-muted-foreground fui:[&:has([role=checkbox])]:pr-0",
 				className,
 			)}
 			{...props}

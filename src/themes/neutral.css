@@ -8,7 +8,8 @@
  */
 
 :root {
-	--radius: 0.25rem;
+	/* Controls 8px, surfaces (`2xl`) 12px. Was 0.25rem (4px / 4px). */
+	--radius: 0.5rem;
 
 	/**
 	 * Components reference the radius scale directly — e.g. sidebar.tsx uses
@@ -22,13 +23,14 @@
 	 * `--radius`, and a self-referential scale would form a CSS custom-property
 	 * cycle (which invalidates the whole chain).
 	 *
-	 * Clamped at `lg` — see the matching note in src/theme.css.
+	 * Clamped at `lg`, with surfaces (`2xl`) one step rounder — see the
+	 * matching note in src/theme.css.
 	 */
 	--radius-sm: calc(var(--radius) - 4px);
 	--radius-md: calc(var(--radius) - 2px);
 	--radius-lg: var(--radius);
 	--radius-xl: var(--radius);
-	--radius-2xl: var(--radius);
+	--radius-2xl: calc(var(--radius) + 4px);
 	--radius-3xl: var(--radius);
 	--radius-4xl: var(--radius);
 
@@ -57,9 +59,17 @@
 	--tertiary: oklch(0.962 0.018 258.353);
 	--tertiary-foreground: oklch(0.214 0.009 43.1);
 	--muted: oklch(0.96 0.002 17.2);
-	--muted-foreground: oklch(0.547 0.021 43.1);
-	--accent: oklch(0.214 0.009 43.1);
-	--accent-foreground: oklch(0.986 0.002 67.8);
+	/* Figma `color/muted-foreground` (#42403E). Was oklch(0.547 0.021 43.1),
+	   #7C6D67. */
+	--muted-foreground: oklch(0.373 0.004 67.7);
+	/**
+	 * The highlighted item in a menu or list of options (Select, Autocomplete,
+	 * DropdownMenu, ContextMenu, Menubar). The sidebar's accent, so an option
+	 * under the pointer looks like a hovered navigation entry.
+	 * Was near-black with white text.
+	 */
+	--accent: var(--sidebar-accent);
+	--accent-foreground: var(--sidebar-accent-foreground);
 	/**
 	 * Brand blue for selected controls (checked checkbox, radio, switch).
 	 * References the chart scale so the two stay in sync.
@@ -74,6 +84,13 @@
 	--alert-foreground: oklch(0.442 0.066 88.413);
 	--border: oklch(0.922 0.005 34.3);
 	--input: oklch(0.922 0.005 34.3);
+	/*
+	 * The box of a checkbox or radio and a switch's off track: 3:1 against the
+	 * background (WCAG 1.4.11), where `--input` (1.3:1) is right for a text
+	 * field's outline but leaves an unchecked box almost invisible. Was
+	 * `--input`.
+	 */
+	--input-strong: oklch(0.66 0.016 43.1);
 	--ring: oklch(0.714 0.014 41.2);
 	--chart-1: oklch(0.809 0.105 251.813);
 	--chart-2: oklch(0.623 0.214 259.815);
@@ -100,6 +117,52 @@
 	--sidebar-accent-foreground: var(--tertiary-foreground);
 	--sidebar-border: oklch(0.922 0.005 34.3);
 	--sidebar-ring: oklch(0.714 0.014 41.2);
+
+	/**
+	 * Opt-in app background, `<AppShell background="canvas">`: a canvas tinted
+	 * with chart-2 behind the sidebar, a soft chart-2 glow top right and a
+	 * larger, stronger chart-3 glow bottom left, and the content in a `--panel` box on top of it.
+	 * The glow positions are relative to the viewport (the canvas is fixed).
+	 * Set `--canvas-image: linear-gradient(var(--canvas), var(--canvas))` to
+	 * keep the canvas and drop the glow. Values from Figma (BBxManor, "Toolbox
+	 * · Modern exploration", variables `modern/canvas*`).
+	 */
+	/* chart-2 at 8% over the page background. Was `var(--muted)` (grey). */
+	--canvas: color-mix(in srgb, var(--chart-2) 8%, var(--background));
+	/*
+	 * The same tint as a translucent layer, for things that sit on the
+	 * canvas and should read one step deeper (the sidebar avatar). Figma
+	 * `modern/canvas`.
+	 */
+	--canvas-tint: color-mix(in srgb, var(--chart-2) 8%, transparent);
+	--canvas-glow: color-mix(in oklch, var(--chart-2) 16%, transparent);
+	/*
+	 * The bottom-left glow: chart-3 at 20%, larger than the top one.
+	 * Figma BBxManor "Campaigns/Desktop · Modern" (14122:85020), its
+	 * topmost radial fill. Was the top glow at 60% (about 10%).
+	 */
+	--canvas-glow-low: color-mix(in oklch, var(--chart-3) 20%, transparent);
+	/*
+	 * Figma's fills, topmost first: the bottom-left glow (an ellipse 57% x 92%
+	 * centred on the corner), the top-right glow (38% x 61% at 95% 0%), the
+	 * canvas. Was 32% x 50% at 15% 100% and 40% x 60% for the top one.
+	 */
+	--canvas-image:
+		radial-gradient(
+			ellipse 57% 92% at 0% 100%,
+			var(--canvas-glow-low),
+			transparent
+		),
+		radial-gradient(ellipse 38% 61% at 95% 0%, var(--canvas-glow), transparent),
+		linear-gradient(var(--canvas), var(--canvas));
+	--panel: var(--background);
+	/*
+	 * The panel's lift off the canvas: a tight contact shadow plus a soft,
+	 * wide one pulled in at the edges (Figma effect style
+	 * `.fui modern/shadow-card`). Softer than `shadow-sm`; same in dark mode.
+	 */
+	--panel-shadow:
+		0 1px 2px 0 rgb(0 0 0 / 0.04), 0 6px 20px -6px rgb(0 0 0 / 0.06);
 }
 
 .dark {
@@ -125,8 +188,9 @@
 	--tertiary-foreground: oklch(0.986 0.002 67.8);
 	--muted: oklch(0.268 0.011 36.5);
 	--muted-foreground: oklch(0.714 0.014 41.2);
-	--accent: oklch(0.922 0.005 34.3);
-	--accent-foreground: oklch(0.214 0.009 43.1);
+	/* As in light: the sidebar's accent. Was light grey with dark text. */
+	--accent: var(--sidebar-accent);
+	--accent-foreground: var(--sidebar-accent-foreground);
 	--accent-highlight: var(--chart-3);
 	--accent-highlight-foreground: oklch(0.986 0.002 67.8);
 	--destructive: oklch(0.704 0.191 22.216);
@@ -136,6 +200,7 @@
 	--alert-foreground: oklch(0.442 0.066 88.413);
 	--border: oklch(1 0 0 / 10%);
 	--input: oklch(1 0 0 / 15%);
+	--input-strong: oklch(1 0 0 / 40%);
 	--ring: oklch(0.547 0.021 43.1);
 	--chart-1: oklch(0.809 0.105 251.813);
 	--chart-2: oklch(0.623 0.214 259.815);
@@ -156,4 +221,29 @@
 	--sidebar-accent-foreground: var(--tertiary-foreground);
 	--sidebar-border: oklch(1 0 0 / 10%);
 	--sidebar-ring: oklch(0.547 0.021 43.1);
+
+	/*
+	 * A dark navy (#141726) at 90% over the foreground, as Figma's dark frame
+	 * layers it (BBxManor "Dashboard/Desktop · Modern · Dark", 14104:7336);
+	 * here that result as a solid colour, #2B2E3B. Was a warm dark grey,
+	 * `--background` at 84% over white.
+	 */
+	--canvas-base: oklch(0.21 0.03 275.5);
+	--canvas: color-mix(in srgb, var(--canvas-base) 90%, var(--foreground));
+	/* The navy layer itself, for things that sit on the canvas (the sidebar
+	   avatar). Was the page background at 84%. */
+	--canvas-tint: color-mix(in srgb, var(--canvas-base) 90%, transparent);
+	/* Both glows as in Figma's dark frame: same geometry as light, the top
+	   one at 18%, the bottom-left one at 20%. */
+	--canvas-glow: color-mix(in oklch, var(--chart-2) 18%, transparent);
+	--canvas-glow-low: color-mix(in oklch, var(--chart-3) 20%, transparent);
+	--canvas-image:
+		radial-gradient(
+			ellipse 57% 92% at 0% 100%,
+			var(--canvas-glow-low),
+			transparent
+		),
+		radial-gradient(ellipse 38% 61% at 95% 0%, var(--canvas-glow), transparent),
+		linear-gradient(var(--canvas), var(--canvas));
+	--panel: var(--card);
 }

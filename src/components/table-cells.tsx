@@ -4,7 +4,6 @@ import {
 	CheckCircleIcon,
 	CheckIcon,
 	type Icon,
-	MinusIcon,
 	WarningIcon,
 	XIcon,
 } from "@phosphor-icons/react";
@@ -13,7 +12,14 @@ import type * as React from "react";
 import { Badge } from "@/components/badge";
 import { Button } from "@/components/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/tooltip";
-import { type DateValue, parseDate } from "@/lib/format";
+import {
+	type DateValue,
+	DEFAULT_DATE_FORMAT,
+	defaultTimeFormat,
+	formatDateTime,
+	formatMoney,
+	parseDate,
+} from "@/lib/format";
 
 /**
  * Cell renderers for `DataTable` and `Table`.
@@ -27,32 +33,12 @@ import { type DateValue, parseDate } from "@/lib/format";
 type BadgeVariant = React.ComponentProps<typeof Badge>["variant"];
 
 /**
- * A yes/no flag.
+ * A yes/no flag: a tick for yes and a muted dash for no, so the yeses stand out
+ * down the column; an unknown value (`undefined`/`null`) stays blank. `label`
+ * names the flag for assistive tech.
  *
- * A column of "Yes"/"No" reads as a wall of text and gives the eye nothing to
- * lock onto; a tick against a muted cross does. `undefined` means the row has
- * no value, which is not the same as a definite "no", so it gets a dash.
- *
- * `label` names what the flag means, because a tick on its own tells a screen
- * reader nothing.
- *
- * `tone` picks how much the glyphs say on their own:
- *
- * - `neutral` (default) leaves the colour to the table. Right where the flag
- *   is a plain attribute — "Discountable", "Webshop" — and a green tick would
- *   imply an approval that isn't being made.
- * - `semantic` colours true with `--success` and false with `--destructive`,
- *   for a column where true really does mean good and false really does mean
- *   bad.
- *
- * Each glyph sits on a small square, styled like the matching tag: `neutral`
- * as an outline tag (a border, no fill), `semantic` as a tint of the glyph's
- * own colour, like the `success` and `destructive` tags. An unknown value gets
- * neither, in either tone: it is the absence of a flag, and should read
- * quieter than any answer.
- *
- * Literal class strings per state, not built from the colour name: Tailwind
- * only emits CSS for class names it finds verbatim in the source.
+ * `tone="semantic"` is for a column where yes means good: the tick turns
+ * `--success`. No stays the muted dash in either tone.
  */
 function BooleanCell({
 	value,
@@ -64,44 +50,30 @@ function BooleanCell({
 	tone?: "neutral" | "semantic";
 }) {
 	const semantic = tone === "semantic";
-
-	const state =
-		value === undefined || value === null
-			? {
-					Icon: MinusIcon,
-					text: "fui:text-muted-foreground/60",
-					box: "",
-					spoken: "unknown",
-				}
-			: value
-				? {
-						Icon: CheckIcon,
-						text: semantic ? "fui:text-success" : "fui:text-foreground",
-						box: semantic ? "fui:bg-success/10" : "fui:border-border",
-						spoken: "yes",
-					}
-				: {
-						Icon: XIcon,
-						text: semantic
-							? "fui:text-destructive"
-							: "fui:text-muted-foreground/60",
-						box: semantic ? "fui:bg-destructive/10" : "fui:border-border",
-						spoken: "no",
-					};
+	const unknown = value === undefined || value === null;
+	const spoken = unknown ? "unknown" : value ? "yes" : "no";
 
 	return (
 		<span
 			data-slot="boolean-cell"
-			className={cn(
-				// The transparent border keeps every state the same size, so an
-				// outlined chip and a tinted one line up in the column.
-				"fui:inline-flex fui:size-6 fui:items-center fui:justify-center fui:rounded-4xl fui:border fui:border-transparent",
-				state.box,
-			)}
+			data-value={spoken}
+			className="fui:inline-flex fui:size-6 fui:items-center fui:justify-center"
 		>
-			<state.Icon className={cn("fui:size-4", state.text)} aria-hidden />
+			{unknown ? null : value ? (
+				<CheckIcon
+					className={cn(
+						"fui:size-4",
+						semantic ? "fui:text-success" : "fui:text-foreground",
+					)}
+					aria-hidden
+				/>
+			) : (
+				<span className="fui:text-muted-foreground" aria-hidden>
+					—
+				</span>
+			)}
 			<span className="fui:sr-only">
-				{label}: {state.spoken}
+				{label}: {spoken}
 			</span>
 		</span>
 	);
@@ -368,20 +340,21 @@ function IdCell({
  * Affordance for a cell whose whole content navigates somewhere, to put on the
  * router link that wraps it.
  */
-const cellLinkClassName =
-	"fui:text-link fui:hover:underline fui:underline-links:underline";
+// `fui-link` (motion.css): the underline draws in on hover, and rests as a
+// faint hairline where links stay underlined (`data-underline-links`).
+const cellLinkClassName = "fui:text-link fui-link";
 
 /** A value the row does not have, rendered so the column keeps its rhythm. */
 function EmptyCell() {
 	return <span className="fui:text-muted-foreground">—</span>;
 }
 
-/** The day, then the time muted; an unset value (see `parseDate`) renders `empty`. */
+/** The day, then the time muted ("05.05.2026, 10:00", seconds only when set); an unset value (see `parseDate`) renders `empty`. */
 function DateTimeCell({
 	value,
 	locale,
-	dateFormat,
-	timeFormat = { hour: "numeric", minute: "numeric", second: "numeric" },
+	dateFormat = DEFAULT_DATE_FORMAT,
+	timeFormat,
 	empty = <EmptyCell />,
 }: {
 	value: DateValue;
@@ -397,9 +370,15 @@ function DateTimeCell({
 		<span data-slot="date-time-cell" className="fui:whitespace-nowrap">
 			<span className="fui:text-foreground">
 				{new Intl.DateTimeFormat(locale, dateFormat).format(date)}
-			</span>{" "}
+			</span>
+			{/* The comma between the date and the time, as `formatDateTime`
+			    writes it; outside the date so the date stays one text node. */}
+			,{" "}
 			<span className="fui:text-muted-foreground">
-				{new Intl.DateTimeFormat(locale, timeFormat).format(date)}
+				{new Intl.DateTimeFormat(
+					locale,
+					timeFormat ?? defaultTimeFormat(date),
+				).format(date)}
 			</span>
 		</span>
 	);
@@ -426,6 +405,86 @@ function NumberCell({
 	return (
 		<div data-slot="number-cell" className="fui:text-right fui:tabular-nums">
 			{typeof value === "number" ? value.toLocaleString(locale, format) : value}
+		</div>
+	);
+}
+
+/**
+ * A period in one cell, days only: "10.05.–09.06.2025" (the year once when
+ * both ends share it), "from 20.05.2025" without an end, "until 09.06.2025"
+ * without a start. The full start and end, with their times, are in the
+ * tooltip. Sort the column by its start.
+ */
+function DateRangeCell({
+	from,
+	to,
+	locale,
+	fromLabel = "from",
+	untilLabel = "until",
+	empty = <EmptyCell />,
+}: {
+	from: DateValue;
+	to: DateValue;
+	locale?: string;
+	fromLabel?: string;
+	untilLabel?: string;
+	empty?: React.ReactNode;
+}) {
+	const start = parseDate(from);
+	const end = parseDate(to);
+	if (!start && !end) return empty;
+
+	const day = (date: Date) =>
+		new Intl.DateTimeFormat(locale, DEFAULT_DATE_FORMAT).format(date);
+	const dayMonth = (date: Date) =>
+		new Intl.DateTimeFormat(locale, {
+			day: "2-digit",
+			month: "2-digit",
+		}).format(date);
+
+	const text =
+		start && end
+			? start.getFullYear() === end.getFullYear()
+				? `${dayMonth(start)}–${day(end)}`
+				: `${day(start)}–${day(end)}`
+			: start
+				? `${fromLabel} ${day(start)}`
+				: `${untilLabel} ${day(end as Date)}`;
+	const title = [
+		start ? formatDateTime(start, { locale }) : "",
+		end ? formatDateTime(end, { locale }) : "",
+	].join(" – ");
+
+	return (
+		<span
+			data-slot="date-range-cell"
+			className="fui:whitespace-nowrap fui:tabular-nums"
+			title={title.trim()}
+		>
+			{text}
+		</span>
+	);
+}
+
+/**
+ * An amount, right-aligned with tabular figures and two decimals: "CHF 12.90",
+ * or the figure alone when the column header already names the currency
+ * (`currency` left out). Pair with `align="end"` on the header.
+ */
+function MoneyCell({
+	value,
+	currency,
+	locale,
+}: {
+	value: number | null | undefined;
+	currency?: string;
+	locale?: string;
+}) {
+	const text = formatMoney(value, currency, { locale });
+
+	return (
+		<div data-slot="money-cell" className="fui:text-right fui:tabular-nums">
+			{text || <EmptyCell />}
 		</div>
 	);
 }
@@ -568,11 +627,13 @@ export {
 	assignTagColors,
 	BooleanCell,
 	cellLinkClassName,
+	DateRangeCell,
 	DateTimeCell,
 	EmptyCell,
 	ExpandToggleCell,
 	ExternalLinkCell,
 	IdCell,
+	MoneyCell,
 	NumberCell,
 	StatusTagCell,
 	type StatusTone,

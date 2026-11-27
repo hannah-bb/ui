@@ -1,7 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import * as React from "react";
 
-import { Badge } from "../components/badge";
 import {
 	createDataTableColumnHelper,
 	DataTable,
@@ -10,7 +9,8 @@ import {
 	DataTableSubPanel,
 	dataTableSelectColumn,
 } from "../components/data-table";
-import { ExpandToggleCell, IdCell } from "../components/table-cells";
+import { ExpandToggleCell, IdCell, TagCell } from "../components/table-cells";
+import { formatDate } from "../lib/format";
 
 type Project = {
 	id: string;
@@ -88,16 +88,11 @@ const projects: Project[] = [
 	},
 ];
 
-const dateTime = new Intl.DateTimeFormat("en-US", {
-	day: "2-digit",
-	month: "short",
-	year: "numeric",
-	timeZone: "UTC",
-});
-
+// Statuses as tags in the status colours, as in the TableCells stories; the
+// black badge is for counts and emphasis.
 const statusVariant = {
-	active: "default",
-	paused: "secondary",
+	active: "success",
+	paused: "alert",
 	archived: "outline",
 } as const;
 
@@ -130,12 +125,12 @@ const columns = column.columns([
 			<DataTableColumnHeader column={column} title="Status" />
 		),
 		cell: (info) => (
-			<Badge
+			<TagCell
 				variant={statusVariant[info.getValue()]}
 				className="fui:capitalize"
 			>
 				{info.getValue()}
-			</Badge>
+			</TagCell>
 		),
 		sortFn: "text",
 	}),
@@ -146,7 +141,7 @@ const columns = column.columns([
 		),
 		cell: (info) => (
 			<span className="fui:whitespace-nowrap fui:text-muted-foreground">
-				{dateTime.format(info.getValue())}
+				{formatDate(info.getValue())}
 			</span>
 		),
 		sortFn: "datetime",
@@ -328,4 +323,27 @@ export const ExpandableRows: Story = {
 		},
 	},
 	render: () => <BatchTable />,
+};
+
+/**
+ * `variant="card"`: toolbar, table and pagination in one bordered box with a
+ * tinted header row, for a listing that is the page's main content.
+ */
+export const CardVariant: Story = {
+	name: "Card variant",
+	args: { variant: "card" },
+};
+
+/**
+ * `error`: a failed load in place of the rows, with `onRetry` as a
+ * "Try again" button, so it is not mistaken for an empty list.
+ */
+export const LoadError: Story = {
+	name: "Load error",
+	args: {
+		variant: "card",
+		data: [],
+		error: "The projects could not be loaded. The server did not respond.",
+		onRetry: () => {},
+	},
 };

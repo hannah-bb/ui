@@ -57,7 +57,8 @@ function AsyncContentGallery() {
 			</State>
 			<State label="Error">
 				<AsyncContent<Brand>
-					error="Failed to load brands. Please try again later."
+					error="Brands could not be loaded. The server did not answer."
+					onRetry={() => {}}
 					data={undefined}
 					notFound="Brand not found."
 				>

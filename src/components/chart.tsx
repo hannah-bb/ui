@@ -71,9 +71,15 @@ function ChartContainer({
 				data-slot="chart"
 				data-chart={chartId}
 				data-aspect={aspect}
+				// Recharts' default greys (#666 axis labels, #ccc grid and cursor
+				// lines, #fff dot and slice outlines) are swapped for theme tokens.
+				// The colours in the attribute selectors must stay quoted: `#ccc` is
+				// not a valid unquoted attribute value, and Tailwind drops the rule.
+				// Axis labels are matched by `.recharts-cartesian-axis-tick-value`,
+				// the class recharts 3 puts on the label's <text>.
 				className={cn(
 					chartAspectClassNames[aspect],
-					"fui:flex fui:justify-center fui:text-xs fui:[&_.recharts-cartesian-axis-tick_text]:fill-muted-foreground fui:[&_.recharts-cartesian-grid_line[stroke=#ccc]]:stroke-border fui:[&_.recharts-curve.recharts-tooltip-cursor]:stroke-border fui:[&_.recharts-dot[stroke=#fff]]:stroke-transparent fui:[&_.recharts-layer]:outline-hidden fui:[&_.recharts-polar-grid_[stroke=#ccc]]:stroke-border fui:[&_.recharts-radial-bar-background-sector]:fill-muted fui:[&_.recharts-rectangle.recharts-tooltip-cursor]:fill-muted fui:[&_.recharts-reference-line_[stroke=#ccc]]:stroke-border fui:[&_.recharts-sector]:outline-hidden fui:[&_.recharts-sector[stroke=#fff]]:stroke-transparent fui:[&_.recharts-surface]:outline-hidden",
+					"fui:flex fui:justify-center fui:text-xs fui:[&_.recharts-cartesian-axis-tick-value]:fill-muted-foreground fui:[&_.recharts-cartesian-grid_line[stroke='#ccc']]:stroke-border fui:[&_.recharts-curve.recharts-tooltip-cursor]:stroke-border fui:[&_.recharts-dot[stroke='#fff']]:stroke-transparent fui:[&_.recharts-layer]:outline-hidden fui:[&_.recharts-polar-grid_[stroke='#ccc']]:stroke-border fui:[&_.recharts-radial-bar-background-sector]:fill-muted fui:[&_.recharts-rectangle.recharts-tooltip-cursor]:fill-muted fui:[&_.recharts-reference-line_[stroke='#ccc']]:stroke-border fui:[&_.recharts-sector]:outline-hidden fui:[&_.recharts-sector[stroke='#fff']]:stroke-transparent fui:[&_.recharts-surface]:outline-hidden",
 					className,
 				)}
 				{...props}

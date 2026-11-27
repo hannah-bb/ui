@@ -7,14 +7,17 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "./theme.css";
+@import "./motion.css";
 @plugin "@tailwindcss/typography";
 @config "../tailwind.config.js";
 
 /*
- * `--font-sans` (in theme.css) expects "Roboto Variable". The font itself is deliberately
- * NOT imported here: bundling it inlines ~400kB of base64 woff2 into ui.css and
- * forces the typeface on every consumer. Load it in the host app instead, e.g.
- * `import "@fontsource-variable/roboto"`.
+ * `--font-sans` (in theme.css) expects "Roboto Variable", `--font-heading`
+ * "IBM Plex Sans Variable". The fonts themselves are deliberately NOT imported
+ * here: bundling them inlines hundreds of kB of base64 woff2 into ui.css and
+ * forces the typefaces on every consumer. Load them in the host app instead:
+ * `import "@fontsource-variable/roboto"` and
+ * `import "@fontsource-variable/ibm-plex-sans"`.
  */
 
 @layer base {

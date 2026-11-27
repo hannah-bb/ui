@@ -138,12 +138,12 @@ function FeedbackGallery() {
 
 			<Section
 				title="Spinner"
-				description="Something is still running. In a button, it replaces the icon and the button is disabled until the action settles."
+				description="Something is still running. In a button, it replaces the icon; the button is disabled and marked aria-busy, so it keeps its colour until the action settles."
 			>
 				<div className="fui:flex fui:flex-wrap fui:items-center fui:gap-6">
 					<Spinner />
 					<Spinner className="fui:size-6 fui:text-muted-foreground" />
-					<Button disabled>
+					<Button disabled aria-busy>
 						<Spinner data-icon="inline-start" />
 						Recalculating…
 					</Button>

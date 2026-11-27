@@ -46,7 +46,8 @@ function CardTitle({ className, ...props }: React.ComponentProps<"div">) {
 		<div
 			data-slot="card-title"
 			className={cn(
-				"fui:font-heading fui:text-base fui:font-medium",
+				// Headlines are the heading face (IBM Plex Sans) in bold. Was medium.
+				"fui:font-heading fui:text-base fui:font-bold",
 				className,
 			)}
 			{...props}
@@ -58,7 +59,12 @@ function CardDescription({ className, ...props }: React.ComponentProps<"div">) {
 	return (
 		<div
 			data-slot="card-description"
-			className={cn("fui:text-sm fui:text-muted-foreground", className)}
+			className={cn(
+				// Runs under the action too, so a header link does not squeeze it
+				// into a narrow column. Was the first column only.
+				"fui:text-sm fui:text-muted-foreground fui:group-has-data-[slot=card-action]/card-header:col-span-2",
+				className,
+			)}
 			{...props}
 		/>
 	);
@@ -69,7 +75,10 @@ function CardAction({ className, ...props }: React.ComponentProps<"div">) {
 		<div
 			data-slot="card-action"
 			className={cn(
-				"fui:col-start-2 fui:row-span-2 fui:row-start-1 fui:self-start fui:justify-self-end",
+				// Beside the title only, centred on it; the negative margin keeps a
+				// small button from making the title row taller. Was `row-span-2
+				// self-start`, beside the description as well.
+				"fui:col-start-2 fui:row-start-1 fui:-my-1 fui:self-center fui:justify-self-end",
 				className,
 			)}
 			{...props}
